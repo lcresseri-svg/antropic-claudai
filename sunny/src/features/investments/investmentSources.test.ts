@@ -19,6 +19,19 @@ describe('Fonti e scadenze investimenti',()=>{
   expect(duePeriod('equity',new Date('2026-11-30T18:00:00Z'),15,'BIT')).toBe('2026-11-30');
   expect(duePeriod('equity',new Date('2026-12-25T18:00:00Z'),15,'BIT')).toBeNull();
   expect(duePeriod('pension',new Date('2026-02-28T12:00:00Z'),31)).toBe('2026-01');
-  expect(duePeriod('pension',new Date('2026-02-27T12:00:00Z'),31)).toBeNull();
+  expect(duePeriod('pension',new Date('2026-02-27T12:00:00Z'),31)).toBe('2025-12');
  });
+});
+it('riconosce gli estratti HTML reali acquisiti in sola lettura dalle fonti ufficiali',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const fonte=readFileSync(new URL('../../../../functions/test-fixtures/fonte-2026.html',import.meta.url),'utf8');
+ const fideuram=readFileSync(new URL('../../../../functions/test-fixtures/fideuram-2026.html',import.meta.url),'utf8');
+ expect(parseFonte(fonte,'2026-10').priceEUR).toBe('26.659');
+ expect(parseFideuram(fideuram,'CRESCITA','2026-10').priceEUR).toBe('25.324');
+ expect(parseFideuram(fideuram,'MILLENNIALS','2026-10').priceEUR).toBe('13.999');
+});
+it('interpreta i seriali Sheets nel fuso reale, compresa l’ora legale',()=>{
+ const serial=(iso:string)=>(Date.parse(iso)-Date.UTC(1899,11,30))/86400000;
+ expect(parseSheetRows([['BIT:G',44.28,'EUR',serial('2026-07-01T17:35:00Z')]],'BIT:G','Europe/Rome','it_IT').asOf).toBe('2026-07-01T15:35:00.000Z');
+ expect(parseSheetRows([['BIT:G',44.28,'EUR','30/11/2026 17:35:00']],'BIT:G','Europe/Rome','it_IT').asOf).toBe('2026-11-30T16:35:00.000Z');
 });

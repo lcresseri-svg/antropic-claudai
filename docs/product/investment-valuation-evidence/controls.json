@@ -1,0 +1,6852 @@
+[
+  {
+    "name": "settings",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Gestione investimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Includi investito nel patrimonio",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Valorizzazione automatica",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Giorno mensile fondi pensione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position-picker",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "📈 Azioni / ETF",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "₿ Crypto",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏛️ Obbligazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏦 Fondi",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "reconcile",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Motivo obbligatorio",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Conferma",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "purchase",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "history",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "unknown-cost",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Importo effettivamente investito / incasso lordo (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Prezzo di esecuzione (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto di accredito",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Commissioni separate (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto commissioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Nota",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Descrizione",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Mostra anteprima",
+        "type": null,
+        "disabled": true
+      }
+    ]
+  },
+  {
+    "name": "connection",
+    "theme": "light",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Collega quotazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Saldo iniziale alla fine del giorno",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Capitale residuo complessivo (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Controvalore del rendiconto (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Continua",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "settings",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Importa CSV",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Cerca nelle impostazioni",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Tema scuro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Conti e categorie\nSaldi, emoji e ordine",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Piano e budget",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "AI abilitata",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "AI Coach",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Deposito di sicurezza\nQuanto tenere da parte\n1000,00 €",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Investimenti\nPortafoglio e capitale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profondità delle analisi\nQuanti dettagli negli insight\nMedia",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Importa, esporta, elimina\nCSV, backup, cancellazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Comandi rapidi e Apple Pay\nAutomazioni iPhone",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Lascia un feedback\nProblemi, idee, suggerimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Come funziona\nCalcoli e formule",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Previsione V4 (admin)\nMotore forecast sperimentale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Metriche (admin)\nDAU/WAU/MAU e engagement",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Sunny Wrapped 2026 (admin)\nIl racconto dell'anno, anche fuori dal 20–31 dicembre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Patrimonio V2 (anteprima)\nDecomposizione, snapshot, liquidità disponibile",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Impegni fissi\nAbbonamenti, rate, ricorrenti e scadenze",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Piano mensile V2 (anteprima)\nPiano, consuntivo e previsione a confronto",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Forecast unificato (anteprima)\nMotori a confronto e backtest baseline",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Sunny v2.2.0\n· registro versioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Esci",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Gestione investimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Includi investito nel patrimonio",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Valorizzazione automatica",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Giorno mensile fondi pensione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position-picker",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "📈 Azioni / ETF",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "₿ Crypto",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏛️ Obbligazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏦 Fondi",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "reconcile",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Motivo obbligatorio",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Conferma",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "purchase",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "history",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "unknown-cost",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Importo effettivamente investito / incasso lordo (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Prezzo di esecuzione (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto di accredito",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Commissioni separate (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto commissioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Nota",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Descrizione",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Mostra anteprima",
+        "type": null,
+        "disabled": true
+      }
+    ]
+  },
+  {
+    "name": "connection",
+    "theme": "light",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Collega quotazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Saldo iniziale alla fine del giorno",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Capitale residuo complessivo (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Controvalore del rendiconto (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Continua",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "settings",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Gestione investimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Includi investito nel patrimonio",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Valorizzazione automatica",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Giorno mensile fondi pensione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position-picker",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "📈 Azioni / ETF",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "₿ Crypto",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏛️ Obbligazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏦 Fondi",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "reconcile",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Motivo obbligatorio",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Conferma",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "purchase",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "history",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "unknown-cost",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Importo effettivamente investito / incasso lordo (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Prezzo di esecuzione (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto di accredito",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Commissioni separate (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto commissioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Nota",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Descrizione",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Mostra anteprima",
+        "type": null,
+        "disabled": true
+      }
+    ]
+  },
+  {
+    "name": "connection",
+    "theme": "dark",
+    "width": 390,
+    "controls": [
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Collega quotazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Saldo iniziale alla fine del giorno",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Capitale residuo complessivo (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Controvalore del rendiconto (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Continua",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "settings",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Importa CSV",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Cerca nelle impostazioni",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Tema scuro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Conti e categorie\nSaldi, emoji e ordine",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Piano e budget",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "AI abilitata",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "AI Coach",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Deposito di sicurezza\nQuanto tenere da parte\n1000,00 €",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Investimenti\nPortafoglio e capitale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profondità delle analisi\nQuanti dettagli negli insight\nMedia",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Importa, esporta, elimina\nCSV, backup, cancellazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Comandi rapidi e Apple Pay\nAutomazioni iPhone",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Lascia un feedback\nProblemi, idee, suggerimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Come funziona\nCalcoli e formule",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Previsione V4 (admin)\nMotore forecast sperimentale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Metriche (admin)\nDAU/WAU/MAU e engagement",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Sunny Wrapped 2026 (admin)\nIl racconto dell'anno, anche fuori dal 20–31 dicembre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Patrimonio V2 (anteprima)\nDecomposizione, snapshot, liquidità disponibile",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Impegni fissi\nAbbonamenti, rate, ricorrenti e scadenze",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Piano mensile V2 (anteprima)\nPiano, consuntivo e previsione a confronto",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Forecast unificato (anteprima)\nMotori a confronto e backtest baseline",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Sunny v2.2.0\n· registro versioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Esci",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Gestione investimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Includi investito nel patrimonio",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Valorizzazione automatica",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Giorno mensile fondi pensione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position-picker",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "📈 Azioni / ETF",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "₿ Crypto",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏛️ Obbligazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "🏦 Fondi",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "position",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "reconcile",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Passa a manuale",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Motivo obbligatorio",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Conferma",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "purchase",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "history",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riprendi automatico",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiorna ora",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Inserisci valore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riallinea",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Assegna quote",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Costo residuo",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Riparto futuro",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Registro operazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Modifica occorrenza",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Annulla operazione",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "name": "unknown-cost",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Data",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Importo effettivamente investito / incasso lordo (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote effettive",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Prezzo di esecuzione (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Quote TFR effettive (facoltativo)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto di accredito",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Commissioni separate (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Conto commissioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Nota",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Descrizione",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Mostra anteprima",
+        "type": null,
+        "disabled": true
+      }
+    ]
+  },
+  {
+    "name": "connection",
+    "theme": "dark",
+    "width": 1280,
+    "controls": [
+      {
+        "label": "Sunny · Vai a Oggi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Aggiungi movimento",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Menu",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Profilo e impostazioni",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Mese",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "3M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "12M",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Quest'anno",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Da sempre",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Periodo precedente",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Dicembre",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Periodo successivo",
+        "type": "button",
+        "disabled": true
+      },
+      {
+        "label": "Aggiorna",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Categorie",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Macro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Azioni / ETF",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Crypto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Obbligazioni",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Apri dettaglio di Fondi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Operazioni · 12\nApri ›",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "+ Versa",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "↓ Disinvesti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "✎ Controvalore",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Collega quotazione",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "6 mesi",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "1 anno",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Tutto",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Vedi tutti i movimenti",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "‹ Indietro",
+        "type": "button",
+        "disabled": false
+      },
+      {
+        "label": "Chiudi",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Saldo iniziale alla fine del giorno",
+        "type": "date",
+        "disabled": false
+      },
+      {
+        "label": "Capitale residuo complessivo (€), se noto",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Controvalore del rendiconto (€)",
+        "type": "text",
+        "disabled": false
+      },
+      {
+        "label": "Annulla",
+        "type": null,
+        "disabled": false
+      },
+      {
+        "label": "Continua",
+        "type": null,
+        "disabled": false
+      }
+    ]
+  }
+]

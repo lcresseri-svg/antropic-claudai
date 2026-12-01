@@ -1,3 +1,5 @@
+import {isAdminUser} from '../../shared/featureFlags';
+import {automationCall} from './useInvestmentAutomation';
 /**
  * Controvalore sync — Firestore I/O. Ogni operazione di scrittura sulle
  * transazioni passa da qui quando può toccare il controvalore: documento/i e
@@ -23,7 +25,7 @@
  * ricorrenti).
  */
 import {
-  collection, doc, writeBatch, runTransaction,
+  collection, doc, writeBatch, runTransaction, getDocs, getDoc,
   DocumentReference, Transaction as FsTransaction, deleteField,
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
@@ -235,6 +237,16 @@ async function guardedPlainWrite(uid: string, ops: SyncOp[]): Promise<void> {
 async function runOps(uid: string, ops: SyncOp[], needsSync: boolean): Promise<void> {
   if (ops.length === 0) return;
   for (const op of ops) assertOrdinaryMutation(op.ref.id, op.data);
+  if(isAdminUser({uid})&&(needsSync||!ops.every(o=>o.isCreate))){
+    const linked=await getDocs(collection(db,'users',uid,'investmentPositions'));
+    if(!linked.empty){
+      const ids=new Set(linked.docs.map(d=>d.id));
+      const previous=await Promise.all(ops.filter(o=>!o.isCreate).map(o=>getDoc(o.ref)));
+      if(ops.some(o=>o.data&&ids.has(o.data.category))||previous.some(s=>ids.has(s.data()?.category)||s.data()?.investmentPositionId)){
+        await automationCall({action:'legacyOps',ops:ops.map(o=>({id:o.ref.id,data:o.data,seriesTemplate:o.seriesTemplate,expectedTemplate:o.expectedTemplate,unlinkSeries:o.unlinkSeries}))});return;
+      }
+    }
+  }
   if (!needsSync) {
     if (ops.every(op => op.isCreate)) await plainWrite(uid, ops);
     else await guardedPlainWrite(uid, ops);
@@ -334,6 +346,12 @@ export async function patchTransactionsSynced(
   const mustSync = opts?.mustSync ?? true;
   for (let i = 0; i < ids.length; i += CHUNK) {
     const slice = ids.slice(i, i + CHUNK);
+    if(isAdminUser({uid})){
+      const linked=await getDocs(collection(db,'users',uid,'investmentPositions'));
+      if(!linked.empty){const positions=new Set(linked.docs.map(d=>d.id));const selected=await Promise.all(slice.map(id=>getDoc(txDoc(uid,id))));
+        if(selected.some(d=>d.data()?.investmentPositionId||positions.has(d.data()?.category))){await automationCall({action:'bulkPatch',ids:slice,patch:clean});continue;}
+      }
+    }
     if (!mustSync) {
       await runTransaction(db, async trx => {
         const rows: { ref: DocumentReference; data: TxData }[] = [];
@@ -428,6 +446,15 @@ const RECONCILE_CHUNK = 40;
 export async function reconcilePendingInvestments(uid: string, candidateIds: string[]): Promise<void> {
   if (candidateIds.length === 0) return;
   const todayISO = romeTodayISO();
+  if(isAdminUser({uid})){
+    const linked=await getDocs(collection(db,'users',uid,'investmentPositions'));
+    if(!linked.empty){
+      const ids=new Set(linked.docs.map(d=>d.id));const documents=await Promise.all(candidateIds.map(id=>getDoc(txDoc(uid,id))));
+      const due=documents.filter(s=>s.exists()&&ids.has(s.data()?.category)&&s.data()?.valuePending&&s.data()?.date<=todayISO);
+      if(due.length)await automationCall({action:'reconcilePending',ids:due.map(s=>s.id)});
+      const handled=new Set(documents.filter(s=>ids.has(s.data()?.category)).map(s=>s.id));candidateIds=candidateIds.filter(id=>!handled.has(id));
+    }
+  }
   for (let i = 0; i < candidateIds.length; i += RECONCILE_CHUNK) {
     const slice = candidateIds.slice(i, i + RECONCILE_CHUNK);
     await runTransaction(db, async (trx) => {

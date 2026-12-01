@@ -104,7 +104,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
   // current market value (controvalore = each investment category's currentValue,
   // falling back to the deposited capital when no market value is set).
   const portfolio = useMemo(() => {
-    if (!enableInvestments || tx.investmentTotal <= 0) return undefined;
+    if (!enableInvestments || tx.investmentTotal <= 0 && tx.investmentMarketTotal <= 0) return undefined;
     let controvalore = 0;
     for (const c of categories) {
       if (c.kind !== 'investment') continue;
@@ -134,7 +134,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
             paymentPriority={applePayCard} paymentPriorityCount={applePayPayments.length} hasPaymentPriority={applePayPayments.length>0 || !!applePayError}
             onEditTransaction={editing.openEdit}
             greeting={brand}
-            netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal}
+            netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal} investmentMarketTotal={tx.investmentMarketTotal} investmentValuationEnabled={tx.investmentValuationEnabled}
             monthlyIncome={tx.monthlyIncome} monthlyExpenses={tx.monthlyExpenses}
             monthlyInvestments={tx.monthlyInvestments}
             monthlyFlow={tx.monthlyFlow}
@@ -163,7 +163,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
               rawTransactions={tx.allTransactions} loading={tx.loading} error={tx.error}
               showCommitments={isFeatureEnabled('commitments', user)}
               transactions={tx.transactions}
-              netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal}
+              netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal} investmentMarketTotal={tx.investmentMarketTotal} investmentValuationEnabled={tx.investmentValuationEnabled}
               accountBalances={tx.accountBalances}
               investmentByCategory={tx.investmentByCategory}
             />

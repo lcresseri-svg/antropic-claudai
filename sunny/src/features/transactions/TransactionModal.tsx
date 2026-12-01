@@ -1,3 +1,4 @@
+import {AutomaticOperationSheet} from '../investments/AutomaticInvestmentControls';
 import './transactions-ui31.css';
 import { DiscardConfirmation } from '../../shared/components/DiscardConfirmation';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -62,7 +63,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
 
 export function TransactionModal({ open, editing, groupTransfers = [], seriesEdit = false, defaultType, typeLocked = false, initialValues, awaitSave = false, singleSave = false, title, sourceBanner, saveLabel, recognize, transactions = [], onRegisterRefund, onEditRefund, onClose, onSave }: Props) {
-  const { categories, accounts, visibleCategories, visibleAccounts, enableInvestments, detailedInvestments, theme, getAcc } = useSettings();
+  const { investmentAutomation:a, categories, accounts, visibleCategories, visibleAccounts, enableInvestments, detailedInvestments, theme, getAcc } = useSettings();
+  const canonicalPosition=editing?.investmentPositionId?a?.positions[editing.investmentPositionId]:undefined;
   const ui3 = useUiVersion() === '3.0';
   const [type, setType] = useState<TransactionType>('expense');
   const [description, setDescription] = useState('');
@@ -223,9 +225,9 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
     setShowMore(!!editing && (!!editing.recurring || hasGroup || !!editing.shared));
   }, [open, editing, groupTransfers.length, initialValues?.sourceId]);
 
-  useScrollLock(open);
+  useScrollLock(open&&!canonicalPosition);
 
-  useEscapeKey(requestClose, open);
+  useEscapeKey(requestClose, open&&!canonicalPosition);
 
   // Investments are created and managed exclusively from the /investments screen,
   // so the type selector does NOT offer "Investimento" for new transactions. It
@@ -527,6 +529,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
     doSubmit(false);
   };
 
+  if(open&&canonicalPosition)return <AutomaticOperationSheet position={canonicalPosition} kind="history" initialEventId={editing?.investmentOperationId??`legacy_${editing?.id}`} onClose={onClose}/>;
   if (!open) return null;
 
   const td = today(), yd = yesterday();

@@ -1,0 +1,82 @@
+[
+  {
+    "theme": "light",
+    "width": 390,
+    "result": "PASS",
+    "checks": [
+      "toggle default off",
+      "pension day31",
+      "global position picker",
+      "actual quantity",
+      "reconcile before/after",
+      "realtime value",
+      "manual observation",
+      "buy execution and realtime units",
+      "event register",
+      "unknown cost blocks sale",
+      "connection draft Escape retained",
+      "no viewport overflow",
+      "no JS errors"
+    ]
+  },
+  {
+    "theme": "light",
+    "width": 1280,
+    "result": "PASS",
+    "checks": [
+      "toggle default off",
+      "pension day31",
+      "global position picker",
+      "actual quantity",
+      "reconcile before/after",
+      "realtime value",
+      "manual observation",
+      "buy execution and realtime units",
+      "event register",
+      "unknown cost blocks sale",
+      "connection draft Escape retained",
+      "no viewport overflow",
+      "no JS errors"
+    ]
+  },
+  {
+    "theme": "dark",
+    "width": 390,
+    "result": "PASS",
+    "checks": [
+      "toggle default off",
+      "pension day31",
+      "global position picker",
+      "actual quantity",
+      "reconcile before/after",
+      "realtime value",
+      "manual observation",
+      "buy execution and realtime units",
+      "event register",
+      "unknown cost blocks sale",
+      "connection draft Escape retained",
+      "no viewport overflow",
+      "no JS errors"
+    ]
+  },
+  {
+    "theme": "dark",
+    "width": 1280,
+    "result": "PASS",
+    "checks": [
+      "toggle default off",
+      "pension day31",
+      "global position picker",
+      "actual quantity",
+      "reconcile before/after",
+      "realtime value",
+      "manual observation",
+      "buy execution and realtime units",
+      "event register",
+      "unknown cost blocks sale",
+      "connection draft Escape retained",
+      "no viewport overflow",
+      "no JS errors"
+    ]
+  }
+]

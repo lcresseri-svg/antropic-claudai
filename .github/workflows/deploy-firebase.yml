@@ -17,9 +17,13 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: sunny/package-lock.json
+
+      - name: Install shared investment domain dependencies
+        run: npm ci
+        working-directory: functions
 
       - name: Install
         run: npm ci

@@ -42,3 +42,21 @@ describe('automatic investment ledger',()=>{
   expect(monthDueDate('2026-02',31)).toBe('2026-02-28');expect(monthDueDate('2028-02',31)).toBe('2028-02-29');expect(investmentValue(0,100)).toBe(0);
  });
 });
+it('vende usando quote effettive e incasso, senza imporre un prezzo inserito due volte',()=>{
+ const opening:Opening={date:'2026-01-01',tfrPaidEUR:'0',components:[{id:'g',name:'Generali',instrument:{provider:'sheets',symbol:'BIT:G',assetClass:'equity',currency:'EUR'},units:'10',costEUR:'100',tfrUnits:'0'}]};
+ const state=replayPosition(opening,[{id:'sell',kind:'sell',date:'2026-02-01',allocations:[{componentId:'g',units:'2',amountEUR:'30'}]}]);
+ expect(state.realizations.sell).toEqual({costEUR:'20',proceedsEUR:'30',gainEUR:'10'});
+});
+it('non permette di lasciare più quote TFR delle quote residue dopo una vendita',()=>{
+ const opening:Opening={date:'2026-01-01',tfrPaidEUR:'80',components:[{id:'p',name:'Pensione',instrument:{provider:'fonte',symbol:'DINAMICO',assetClass:'pension',currency:'EUR'},units:'10',costEUR:'100',tfrUnits:'8'}]};
+ expect(()=>replayPosition(opening,[{id:'s',kind:'sell',date:'2026-02-01',allocations:[{componentId:'p',units:'9',priceEUR:'10',tfrUnits:'0'}]}])).toThrow(/TFR/);
+});
+it('arrotonda costo e plusvalenza conservando esattamente la cassa delle vendite',()=>{
+ const opening:Opening={date:'2026-01-01',tfrPaidEUR:'0',components:[{id:'g',name:'G',instrument:{provider:'sheets',symbol:'BIT:G',assetClass:'equity',currency:'EUR'},units:'2',costEUR:'20.01',tfrUnits:'0'}]};
+ const state=replayPosition(opening,[{id:'a',kind:'sell',date:'2026-02-01',allocations:[{componentId:'g',units:'1',amountEUR:'12'}]},{id:'b',kind:'sell',date:'2026-02-02',allocations:[{componentId:'g',units:'1',amountEUR:'12'}]}]);
+ expect(state.realizations.a).toEqual({costEUR:'10.01',proceedsEUR:'12',gainEUR:'1.99'});expect(state.realizations.b).toEqual({costEUR:'10',proceedsEUR:'12',gainEUR:'2'});expect(state.components[0].costEUR).toBe('0');
+});
+it('permette la rettifica esplicita di quote e costo alla stessa data del saldo',()=>{
+ const opening:Opening={date:'2026-01-01',tfrPaidEUR:'0',components:[{id:'g',name:'G',instrument:{provider:'sheets',symbol:'BIT:G',assetClass:'equity',currency:'EUR'},units:'2',costEUR:null,tfrUnits:'0'}]};
+ const state=replayPosition(opening,[{id:'r',kind:'realign',date:'2026-01-01',reason:'Rendiconto corretto',allocations:[{componentId:'g',units:'3'}]},{id:'c',kind:'cost',date:'2026-01-01',reason:'Costo documentato',allocations:[{componentId:'g',amountEUR:'30'}]}]);expect(state.components[0].units).toBe('3');expect(state.components[0].costEUR).toBe('30');
+});

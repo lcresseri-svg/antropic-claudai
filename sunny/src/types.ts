@@ -58,6 +58,9 @@ export interface MacroCategoryDef {
 }
 
 export interface CategoryDef {
+  /** Derived canonical valuation. Never persisted in meta/settings. */
+  valuationInfo?: {costKnown:boolean;costEUR:string|null;quantityEstimated:boolean;status:string;tfrValueEUR:string|null;tfrStatus:string;pendingEUR:string;tfrPaidEUR?:string};
+
   macroCategoryId?: string;
   /** Legacy text assignment, read for backwards compatibility. New edits use macroCategoryId. */
   macroCategory?: string;
@@ -141,6 +144,9 @@ export interface ApplePayPendingPayment {
 }
 
 export interface Transaction {
+  investmentPositionId?: string;
+  investmentOperationId?: string;
+
   id: string;
   date: string;          // YYYY-MM-DD
   description: string;

@@ -1,3 +1,4 @@
+import {useInvestmentAutomation,InvestmentAutomation} from '../../features/investments/useInvestmentAutomation';
 import {categorySettingsPayload,legacyMacroDefinitions} from '../../shared/macroCategories';
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -15,6 +16,7 @@ type Theme = 'dark' | 'light';
 export type InsightDepth = 'minimal' | 'medium' | 'advanced';
 
 interface SettingsValue {
+  investmentAutomation?: InvestmentAutomation;
   macroCategories: MacroCategoryDef[];
   saveMacroCategories: (macros: MacroCategoryDef[]) => Promise<void>;
   categories: CategoryDef[];           // full source of truth (incl. archived) — editing + getCat
@@ -91,6 +93,7 @@ function initialTheme(): Theme {
 }
 
 export function SettingsProvider({ user, children }: { user: User | null; children: ReactNode }) {
+  const investmentAutomation=useInvestmentAutomation(user,db);
   const [macroDefinitionsStored,setMacroDefinitionsStored]=useState(false);
   const [macroCategories,setMacroCategories]=useState<MacroCategoryDef[]>([]);
   const [categories, setCategories] = useState<CategoryDef[]>(DEFAULT_CATEGORIES);
@@ -182,10 +185,12 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
 
   const saveCategories = useCallback(async (c: CategoryDef[], options?: { persistFirst?: boolean }) => {
     if(options?.persistFirst&&!settingsLoaded)throw Error('Attendi il caricamento delle impostazioni.');
+    if(Object.keys(investmentAutomation.positions).some(id=>!c.some(v=>v.id===id&&v.kind==='investment')))throw Error('Archivia la posizione collegata invece di eliminarla. Il suo valore resta nel patrimonio.');
+    c=c.map(({valuationInfo,...category})=>{const raw=categories.find(v=>v.id===category.id);if(!investmentAutomation.positions[category.id]||!raw)return category;const {currentValue:_value,lastValueUpdate:_date,...definition}=category;return {...definition,...(raw.currentValue===undefined?{}:{currentValue:raw.currentValue}),...(raw.lastValueUpdate===undefined?{}:{lastValueUpdate:raw.lastValueUpdate})};});
     if (!options?.persistFirst) setCategories(c);
     if (user) await setDoc(settingsRef(), categorySettingsPayload(c,macroCategories,!settingsLoaded||macroDefinitionsStored), MERGE);
     if (options?.persistFirst) setCategories(c);
-  }, [user, settingsRef,macroDefinitionsStored,macroCategories,settingsLoaded]);
+  }, [user, settingsRef,macroDefinitionsStored,macroCategories,settingsLoaded,categories,investmentAutomation.positions]);
 
   const saveMacroCategories = useCallback(async (macros: MacroCategoryDef[]) => {
     if(!settingsLoaded)throw Error('Attendi il caricamento delle impostazioni.');
@@ -272,27 +277,34 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   // investment allocation and the forecast/insight inputs should enumerate.
   // The full `categories`/`accounts` arrays stay the source of truth (editing +
   // getCat/getAcc, which must still resolve archived entries for history).
-  const visibleCategories = useMemo(() => categories.filter(c => !c.archived), [categories]);
+  const effectiveCategories=useMemo(()=>categories.map(c=>{
+    const p=investmentAutomation.positions[c.id];if(!p)return c;
+    return {...c,fundType:p.state.components[0]?.instrument.assetClass??c.fundType,currentValue:Number(p.manualValue?.valueEUR??p.valuation.valueEUR),lastValueUpdate:p.manualValue?.date??p.valuation.asOf.slice(0,10),
+      valuationInfo:{costKnown:p.valuation.costEUR!==null,costEUR:p.valuation.costEUR,quantityEstimated:p.valuation.unitsEstimated,status:p.status,tfrValueEUR:p.valuation.tfrValueEUR,tfrStatus:p.valuation.tfrStatus,pendingEUR:p.state.pendingEUR,tfrPaidEUR:p.state.tfrPaidEUR}};
+  }),[categories,investmentAutomation.positions]);
+  const visibleCategories = useMemo(() => effectiveCategories.filter(c => !c.archived), [effectiveCategories]);
   const visibleAccounts = useMemo(() => accounts.filter(a => !a.archived), [accounts]);
 
   const detailedInvestments = canUseDetailedInvestments(user);
 
   const saveCurrentValue = useCallback(async (categoryId: string, value: number) => {
+    const linked=investmentAutomation.positions[categoryId];
+    if(linked){await investmentAutomation.call({action:"manualValue",categoryId,expectedRevision:linked.revision,valueEUR:String(value),date:new Date().toISOString().slice(0,10)});return;}
     const next = categories.map(c => c.id === categoryId
       ? { ...c, currentValue: value, lastValueUpdate: new Date().toISOString().slice(0, 10) }
       : c);
     if (user) await setDoc(settingsRef(), { categories: next }, MERGE);
     setCategories(next);
-  }, [categories, user, settingsRef]);
+  }, [categories, user, settingsRef,investmentAutomation]);
 
   // System categories (realized gain/loss) resolve for display everywhere but
   // never appear in user lists and are never persisted.
   const getCat = useCallback(
     (id: string) =>
-      categories.find(c => c.id === id)
+      effectiveCategories.find(c => c.id === id)
       ?? SYSTEM_CATEGORIES.find(c => c.id === id)
       ?? FALLBACK_CATEGORY(id),
-    [categories],
+    [effectiveCategories],
   );
   const getAcc = useCallback(
     (id: string) => accounts.find(a => a.id === id) ?? FALLBACK_ACCOUNT(id),
@@ -300,7 +312,7 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   );
 
   return (
-    <SettingsContext.Provider value={{ macroCategories, saveMacroCategories, categories, accounts, applePayCardMappings, visibleCategories, visibleAccounts, theme, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, cashReserve, homeOrder, detailedInvestments, settingsLoaded, getCat, getAcc, saveCategories, restoreCategory, saveAccounts, saveApplePayCardMapping, removeApplePayCardMapping, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve, saveHomeOrder, saveCurrentValue }}>
+    <SettingsContext.Provider value={{ macroCategories, saveMacroCategories, investmentAutomation, categories:effectiveCategories, accounts, applePayCardMappings, visibleCategories, visibleAccounts, theme, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, cashReserve, homeOrder, detailedInvestments, settingsLoaded, getCat, getAcc, saveCategories, restoreCategory, saveAccounts, saveApplePayCardMapping, removeApplePayCardMapping, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve, saveHomeOrder, saveCurrentValue }}>
       {children}
     </SettingsContext.Provider>
   );

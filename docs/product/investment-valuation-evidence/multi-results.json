@@ -1,0 +1,28 @@
+[
+  {
+    "theme": "light",
+    "result": "PASS",
+    "checks": [
+      "4-step opening",
+      "two independent funds",
+      "quantity100+50",
+      "separate60/40 future contributions",
+      "TFR 20+10 units subset",
+      "TFR valued646.47 distinct from paid600",
+      "complete preview and commit"
+    ]
+  },
+  {
+    "theme": "dark",
+    "result": "PASS",
+    "checks": [
+      "4-step opening",
+      "two independent funds",
+      "quantity100+50",
+      "separate60/40 future contributions",
+      "TFR 20+10 units subset",
+      "TFR valued646.47 distinct from paid600",
+      "complete preview and commit"
+    ]
+  }
+]

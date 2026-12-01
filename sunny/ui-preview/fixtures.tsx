@@ -1,3 +1,4 @@
+import {useAutomaticFixture,fixtureCategories} from './automaticInvestmentFixture';
 import {legacyMacroDefinitions} from '../src/shared/macroCategories';
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES, FALLBACK_ACCOUNT, FALLBACK_CATEGORY } from '../src/defaults';
@@ -150,6 +151,7 @@ if(params.has('edgeCategories')){
 }
 
 function useFixtureSettings() {
+  const investmentAutomation=useAutomaticFixture();
   const [theme,setTheme] = useState<'light'|'dark'>(params.get('theme') === 'dark' ? 'dark' : 'light');
   const [macroCategories,setMacroCategories]=useState<MacroCategoryDef[]>(()=>[...legacyMacroDefinitions(categories),...investmentMacros,...wrappedSpendingMacros]);
   const [cats,setCats]=useState(categories), [accs,setAccs]=useState(accounts);
@@ -162,8 +164,9 @@ function useFixtureSettings() {
   const [insightDepth,saveInsightDepth]=useState<'medium'|'advanced'|'minimal'>('medium');
   const [aiCoachWidgetEnabled,saveAiCoachWidgetEnabled]=useState(false);
   useLayoutEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); },[theme]);
-  return { macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:cats,accounts:accs,visibleCategories:cats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,
-    getCat:(id:string)=>cats.find(c=>c.id===id)??FALLBACK_CATEGORY(id),getAcc:(id:string)=>accs.find(a=>a.id===id)??FALLBACK_ACCOUNT(id),
+  const effectiveCats=fixtureCategories(cats,investmentAutomation);
+  return { investmentAutomation,macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:effectiveCats,accounts:accs,visibleCategories:effectiveCats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,
+    getCat:(id:string)=>effectiveCats.find(c=>c.id===id)??FALLBACK_CATEGORY(id),getAcc:(id:string)=>accs.find(a=>a.id===id)??FALLBACK_ACCOUNT(id),
     homeOrder,saveHomeOrder,enableInvestments,saveEnableInvestments,includeInvestments,saveIncludeInvestments,
     enableBudget,saveEnableBudget,aiEnabled,saveAiEnabled,aiCoachWidgetEnabled,saveAiCoachWidgetEnabled,
     cashReserve,saveCashReserve,insightDepth,saveInsightDepth,detailedInvestments:true,settingsLoaded:!params.has('loadingSettings'),
