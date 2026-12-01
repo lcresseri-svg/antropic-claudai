@@ -56,6 +56,8 @@ interface Props {
   netWorth: number;
   liquidity: number;
   investmentTotal: number;
+  investmentMarketTotal?: number;
+  investmentValuationEnabled?: boolean;
   monthlyIncome: number;
   monthlyExpenses: number;
   monthlyInvestments: number;
@@ -182,8 +184,8 @@ export function DashboardV2(p: Props) {
   const netWorthCard = (
     <NetWorthCard
       netWorth={p.netWorth}
-      series={wealth.series}
-      deltaPct={wealth.deltaPct}
+      series={p.investmentValuationEnabled?[]:wealth.series}
+      deltaPct={p.investmentValuationEnabled?null:wealth.deltaPct}
       onOpenHistory={() => navigate('/wealth-history')}
       // Entrambe portano al tab Patrimonio: è lì che i due blocchi vivono
       // ora, uno sopra l'altro.
@@ -193,8 +195,8 @@ export function DashboardV2(p: Props) {
           onClick: () => navigate('/wealth'),
         },
         ...(enableInvestments ? [{
-          icon: '📊', color: '#E6B95C', label: 'Investimenti per categoria',
-          value: p.investmentTotal, gold: true, onClick: () => navigate('/wealth'),
+          icon: '📊', color: '#E6B95C', label: p.investmentValuationEnabled?'Controvalore investimenti':'Investimenti per categoria',
+          value: p.investmentValuationEnabled?(p.investmentMarketTotal??p.investmentTotal):p.investmentTotal, gold: true, onClick: () => navigate('/wealth'),
         }] : []),
       ]}
     />

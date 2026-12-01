@@ -40,3 +40,5 @@ export { onUserDeleted } from './deletion';
 export { onFeedbackCreated } from './feedback';
 
 export { reconcileCreditCardsOnTransactionWrite, reconcileCreditCardsOnSettingsWrite, processCreditCardSettlements } from './creditCards';
+
+export {investmentAutomation,syncInvestmentValuations} from "./investmentValuation";

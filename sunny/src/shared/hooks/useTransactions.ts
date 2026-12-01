@@ -1,5 +1,7 @@
+import {isAdminUser} from '../featureFlags';
+import {automationCall} from '../../features/investments/useInvestmentAutomation';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { AccountDef, CategoryDef, Transaction, TransactionPatch, ownShare, investSign } from '../../types';
 import { aggregateFlow } from '../financialFlow';
@@ -145,6 +147,17 @@ export function useTransactions(user: User | null, accounts: AccountDef[] = [], 
     advance: { id: string; date: string; seriesId: string }[],
   ) => {
     if (!user || (creates.length === 0 && advance.length === 0)) return;
+    if(isAdminUser(user)){
+      const linked=await getDocs(collection(db,'users',user.uid,'investmentPositions'));
+      if(!linked.empty){
+        const positions=new Set(linked.docs.map(d=>d.id));
+        const groups=new Set(rawTransactions.filter(t=>t.type==='investment'&&positions.has(t.category)).map(t=>t.groupId).filter(Boolean));
+        const isLinked=(t:Partial<Transaction>)=>t.type==='investment'&&!!t.category&&positions.has(t.category)||t.type==='expense'&&!!t.groupId&&groups.has(t.groupId);
+        const linkedTemplateIds=new Set(rawTransactions.filter(t=>t.recurring&&isLinked(t)).map(t=>t.id));
+        if(creates.some(isLinked)||advance.some(a=>linkedTemplateIds.has(a.id)))await automationCall({action:'catchUpRecurring'});
+        creates=creates.filter(t=>!isLinked(t));advance=advance.filter(a=>!linkedTemplateIds.has(a.id));
+      }
+    }
     const log = (tag: string) => (e: unknown) =>
       console.error(`materializeRecurring: ${tag} failed`, (e as { code?: string })?.code ?? e);
 
@@ -159,7 +172,7 @@ export function useTransactions(user: User | null, accounts: AccountDef[] = [], 
       advance.map(a =>
         updateDoc(doc(db, 'users', user.uid, 'transactions', a.id), { date: a.date, seriesId: a.seriesId }).catch(log('advance'))),
     );
-  }, [user]);
+  }, [user,rawTransactions]);
 
   const updateTransactions = useCallback(async (ids: string[], patch: TransactionPatch) => {
     if (!user) return;
@@ -248,7 +261,9 @@ export function useTransactions(user: User | null, accounts: AccountDef[] = [], 
     const accountBalances = positions.balances;
     const liquidity = positions.liquidity;
     // Card debt belongs in wealth even before it is paid out of the bank.
-    const netWorth = positions.ledgerTotal + (includeInvestments ? investmentTotal : 0);
+    const investmentValuationEnabled=categories.some(c=>!!c.valuationInfo);
+    const investmentMarketTotal=enableInvestments?categories.filter(c=>c.kind==='investment').reduce((s,c)=>s+(c.currentValue??investmentByCategory[c.id]??0),0):0;
+    const netWorth = positions.ledgerTotal + (includeInvestments ? (investmentValuationEnabled?investmentMarketTotal:investmentTotal) : 0);
 
     // Spending by category (current month, expenses)
     const categoryTotals: Record<string, number> = {};
@@ -285,7 +300,7 @@ export function useTransactions(user: User | null, accounts: AccountDef[] = [], 
       .slice(0, 20);
 
     return {
-      monthlyIncome, monthlyExpenses, monthlyInvestments, monthlyFlow, investmentTotal, investmentByCategory,
+      monthlyIncome, monthlyExpenses, monthlyInvestments, monthlyFlow, investmentTotal, investmentMarketTotal, investmentValuationEnabled, investmentByCategory,
       accountBalances, creditCardBalances: positions.deferredBalances, liquidity, netWorth, categoryTotals, expenseByAccount, trend,
       recentTransactions: recent, monthTx,
     };

@@ -40,6 +40,8 @@ interface Props {
   netWorth: number;
   liquidity: number;
   investmentTotal: number;
+  investmentMarketTotal?: number;
+  investmentValuationEnabled?: boolean;
   accountBalances: Record<string, number>;
   investmentByCategory: Record<string, number>;
   /** Il flag `commitments` è acceso per questo utente. Spento: nessuna riga,
@@ -99,7 +101,8 @@ export function WealthScreen(p: Props) {
     [p.showCommitments, p.transactions, now, accounts],
   );
 
-  const cardAdjustment = Math.round((p.netWorth - p.liquidity - (includeInvestments ? p.investmentTotal : 0)) * 100) / 100;
+  const wealthInvestments=p.investmentValuationEnabled?(p.investmentMarketTotal??p.investmentTotal):p.investmentTotal;
+  const cardAdjustment = Math.round((p.netWorth - p.liquidity - (includeInvestments ? wealthInvestments : 0)) * 100) / 100;
   const hasCardAdjustment = Math.abs(cardAdjustment) >= 0.01;
   const share = (v: number) => (p.netWorth > 0 ? Math.round((v / p.netWorth) * 100) : 0);
 
@@ -118,12 +121,12 @@ export function WealthScreen(p: Props) {
         <div className="flex flex-col gap-3.5 md:gap-4 wide:flex-1 wide:min-w-0">
         {/* Hero: il patrimonio e come si è mosso */}
         <section className="hero-card rounded-[26px] shadow-elev-2 p-[22px] animate-rise-in">
-          {ui3 ? <DataHeadline label={balanceKnown?'Patrimonio netto':'Capitale investito registrato'} value={balanceKnown?p.netWorth:p.investmentTotal} period={!balanceKnown?(includeInvestments?'Saldo dei conti non indicato · patrimonio totale da completare':'Investimenti esclusi dal patrimonio · saldo dei conti non indicato'):includeInvestments?'Saldo ricostruito dei conti inclusi + capitale investito · non controvalore di mercato':'Saldo ricostruito dei conti inclusi · investimenti esclusi dal totale'}/> : <>          <p className="label-caps text-secondary mb-2">Patrimonio netto</p>
+          {ui3 ? <DataHeadline label={balanceKnown?'Patrimonio netto':p.investmentValuationEnabled?'Controvalore investimenti':'Capitale investito registrato'} value={balanceKnown?p.netWorth:wealthInvestments} period={!balanceKnown?(includeInvestments?'Saldo dei conti non indicato · patrimonio totale da completare':'Investimenti esclusi dal patrimonio · saldo dei conti non indicato'):includeInvestments?(p.investmentValuationEnabled?'Saldo dei conti inclusi + controvalore investimenti':'Saldo ricostruito dei conti inclusi + capitale investito · non controvalore di mercato'):'Saldo ricostruito dei conti inclusi · investimenti esclusi dal totale'}/> : <>          <p className="label-caps text-secondary mb-2">Patrimonio netto</p>
           <p className="balance-num text-[38px] leading-none font-bold text-primary">
             {formatCurrency(p.netWorth)}
           </p>
 </>}
-          {(!ui3||balanceKnown) && wealth.hasHistory && (
+          {(!ui3||balanceKnown) && wealth.hasHistory && !p.investmentValuationEnabled && (
             <div className="flex items-center gap-1.5 mt-2.5">
               <span className={`text-[11.5px] font-semibold rounded-full px-2 py-[3px] ${
                 wealth.delta >= 0 ? 'text-green bg-green/[0.14]' : 'text-red bg-red/[0.14]'}`}>
@@ -134,12 +137,12 @@ export function WealthScreen(p: Props) {
           )}
           {(!ui3||balanceKnown) && (wealth.hasHistory || (ui3 && wealth.points.length > 0)) && (
             <div className="mt-4 -mx-1">
-              <WealthLineChart points={wealth.points} formatValue={formatCurrency} height={ui3 ? isDesktop ? 200 : 144 : isDesktop ? 140 : 112} includeInvestments={ui3 ? includeInvestments : true} />
+              {p.investmentValuationEnabled&&<p className="text-sm text-secondary mb-2">Storico a capitale versato. Le rilevazioni di mercato sono nel dettaglio delle posizioni.</p>}<WealthLineChart points={wealth.points} formatValue={formatCurrency} height={ui3 ? isDesktop ? 200 : 144 : isDesktop ? 140 : 112} includeInvestments={ui3 ? includeInvestments : true} />
             </div>
           )}
-          {ui3 && !hasCardAdjustment && balanceKnown && includeInvestments && p.netWorth > 0 && p.liquidity >= 0 && p.investmentTotal >= 0 && <div className="ui31-wealth-composition" aria-label="Composizione del patrimonio, base capitale">
-            <div className="ui31-composition-track" aria-hidden="true"><span style={{flex: p.liquidity, background: 'var(--ui31-chart-blue, var(--accent-blue))'}}/><span style={{flex: p.investmentTotal, background: 'var(--ui31-chart-gold, var(--accent-gold))'}}/></div>
-            <div className="ui31-composition-labels"><span>Liquidità · {share(p.liquidity)}%</span><span>Capitale investito · {share(p.investmentTotal)}%</span></div>
+          {ui3 && !hasCardAdjustment && balanceKnown && includeInvestments && p.netWorth > 0 && p.liquidity >= 0 && p.investmentTotal >= 0 && <div className="ui31-wealth-composition" aria-label={p.investmentValuationEnabled?"Composizione del patrimonio al controvalore":"Composizione del patrimonio, base capitale"}>
+            <div className="ui31-composition-track" aria-hidden="true"><span style={{flex: p.liquidity, background: 'var(--ui31-chart-blue, var(--accent-blue))'}}/><span style={{flex: wealthInvestments, background: 'var(--ui31-chart-gold, var(--accent-gold))'}}/></div>
+            <div className="ui31-composition-labels"><span>Liquidità · {share(p.liquidity)}%</span><span>{p.investmentValuationEnabled?"Controvalore":"Capitale investito"} · {share(wealthInvestments)}%</span></div>
           </div>}
           {p.showCommitments && (
             <div className="mt-4 pt-3 border-t border-divider">
@@ -154,7 +157,7 @@ export function WealthScreen(p: Props) {
           {!ui3||balanceKnown?<Split label="Liquidità" value={p.liquidity} pct={share(p.liquidity)} showPercent={!hasCardAdjustment && (!ui3 || (p.netWorth > 0 && p.liquidity >= 0 && p.investmentTotal >= 0))}
             onClick={() => navigate('/account-balance')} />:<p>Saldo dei conti da indicare</p>}
           {enableInvestments && (
-            <Split label={ui3 ? "Capitale investito" : "Investito"} value={p.investmentTotal} pct={share(p.investmentTotal)} showPercent={!hasCardAdjustment && (!ui3 || (balanceKnown && includeInvestments && p.netWorth > 0 && p.liquidity >= 0 && p.investmentTotal >= 0))} gold
+            <Split label={p.investmentValuationEnabled?"Controvalore investimenti":ui3 ? "Capitale investito" : "Investito"} value={wealthInvestments} pct={share(wealthInvestments)} showPercent={!hasCardAdjustment && (!ui3 || (balanceKnown && includeInvestments && p.netWorth > 0 && p.liquidity >= 0 && p.investmentTotal >= 0))} gold
               onClick={() => navigate('/investments')} />
           )}
         </div>

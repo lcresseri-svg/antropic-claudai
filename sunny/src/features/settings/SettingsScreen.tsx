@@ -1,3 +1,4 @@
+import {AutomationSettings} from '../investments/AutomaticInvestmentControls';
 import './ui31-settings.css';
 import {useRegisterSettingsHeader,useSettingsHeader} from '../../shared/providers/SettingsHeaderProvider';
 import {SETTINGS_TITLES,settingsParent,type SettingsSection} from './settingsNavigation';
@@ -619,7 +620,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
         <>
           <ManageHeader title="Investimenti" editMode={false} onBack={exitToMenu} onToggleEdit={() => {}} hideEdit />
           <div className="space-y-5 md:max-w-xl">
-            <SettingsGroup title="Portafoglio">{rowInvest}{rowIncludeInvest}</SettingsGroup>
+            <SettingsGroup title="Portafoglio">{rowInvest}{rowIncludeInvest}</SettingsGroup><AutomationSettings/>
           </div>
         </>
       )}

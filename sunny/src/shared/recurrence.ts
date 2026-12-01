@@ -1,3 +1,4 @@
+import {isRecurringOverride} from '../../../functions/src/domain/recurringProtection';
 import { Transaction, Freq, RecurrenceRule, SeriesKind, ownShare } from '../types';
 
 // Monthly-equivalent multipliers — kept identical to the original "fixed cost
@@ -324,15 +325,7 @@ export function catchUpRecurring(
  * be reconstructed from the old schema. Bookkeeping and dates are not content.
  */
 export function isSeriesOverride(instance: Partial<Transaction>, template: Partial<Transaction>): boolean {
-  if (instance.seriesOverride) return true;
-  const fields = ['type','amount','description','category','account','toAccount','notes','shared','direction','tfr','statsSpreadMonths'] as const;
-  return fields.some(key => {
-    const a = instance[key], b = template[key];
-    if (key === 'direction') return (a ?? 'in') !== (b ?? 'in');
-    if (key === 'notes') return (a ?? '') !== (b ?? '');
-    if (key === 'shared' || key === 'tfr') return (a ?? 0) !== (b ?? 0);
-    return a !== b;
-  });
+  return isRecurringOverride(instance,template);
 }
 
 /** Series edits reach ordinary history and future rows, preserving exceptions. */

@@ -1,3 +1,5 @@
+import {AutomaticValueHistory} from './AutomaticValueHistory';
+import {AutomaticInvestmentControls} from './AutomaticInvestmentControls';
 import { ProgressiveSection } from '../../shared/components/ProgressiveSection';
 import { PaidInHistoryChart } from './PaidInHistoryChart';
 import { DialogSurface } from '../../shared/components/DialogSurface';
@@ -273,9 +275,10 @@ export function InvestmentDetailSheet({
             </div>
           </div>
 
+          <AutomaticInvestmentControls category={category}/><AutomaticValueHistory categoryId={category.id}/>
           {/* KPI */}
           <div className="grid grid-cols-2 gap-2">
-            {(ui3 ? kpis.filter(k => k.label === 'Capitale investito netto' || k.label === 'Guadagno totale') : kpis).map(k => (
+            {(category.valuationInfo?kpis.filter(k=>k.label==='Capitale investito netto'):(ui3 ? kpis.filter(k => k.label === 'Capitale investito netto' || k.label === 'Guadagno totale') : kpis)).map(k => (
               <div key={k.label} className="bg-card rounded-xl px-3 py-2.5">
                 <p className={`text-[14px] font-semibold balance-num ${k.tone ?? 'text-primary'}`}>{k.value}</p>
                 <p className={`text-[10px] text-secondary mt-0.5 ${ui3 ? '' : 'truncate'}`}>
@@ -300,7 +303,7 @@ export function InvestmentDetailSheet({
 
           {ui3 && <ProgressiveSection title="Rendimento e durata">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-              {kpis.filter(k => k.label !== 'Capitale investito netto' && k.label !== 'Guadagno totale').map(k => <div key={k.label}>
+              {kpis.filter(k => k.label !== 'Capitale investito netto' && k.label !== 'Guadagno totale' && (!category.valuationInfo || !/Guadagno|Rendimento|XIRR|TFR/i.test(k.label))).map(k => <div key={k.label}>
                 <p className={`text-sm font-semibold balance-num ${k.tone ?? 'text-primary'}`}>{k.value}</p>
                 <p className="text-xs text-secondary mt-1">{k.label}{k.hint && ` · ${k.hint}`}</p>
               </div>)}
@@ -312,7 +315,7 @@ export function InvestmentDetailSheet({
           <div>
             {!ui3 && <p className="label-caps text-secondary mb-2">Statistiche</p>}
             <div className="bg-card rounded-2xl px-4 py-1.5 divide-y divide-divider">
-              {stats.map(s => (
+              {stats.filter(s=>!category.valuationInfo||!/(Guadagno latente|money-weighted|TFR totale)/i.test(s.label)).map(s => (
                 <div key={s.label} className="flex items-center justify-between gap-3 py-2">
                   <span className="text-[12px] text-secondary">{s.label}</span>
                   <span className="text-[12px] font-semibold text-primary balance-num text-right">{s.value}</span>
