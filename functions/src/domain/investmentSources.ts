@@ -1,0 +1,76 @@
+import {load} from 'cheerio';
+import {dec,monthDueDate,AssetClass,Quote,Instrument,instrumentKey} from './investmentLedger';
+const months=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const iso=(s:string)=>{const d=new Date(s);if(!Number.isFinite(d.getTime()))throw new Error('Data quotazione non valida.');return d.toISOString();};
+const euro=(s:string)=>dec(s.trim().replace(/€/g,'').replace(/\s/g,'').replace(/\./g,'').replace(',','.')).toString();
+function quote(key:string,price:string,date:string,period:string,source:string):Quote {
+ if(dec(price).lte(0))throw new Error('Prezzo non valido.');return {instrumentKey:key,priceEUR:price,asOf:iso(date),period,source};
+}
+export function parseSheetRows(rows:unknown[][],symbol:string):Quote {
+ const matches=rows.filter(r=>String(r[0]).trim().toUpperCase()===symbol.toUpperCase());
+ if(matches.length!==1)throw new Error('Ticker assente o duplicato nel foglio.');
+ const r=matches[0];if(r[2]!=='EUR')throw new Error('Solo quotazioni EUR supportate.');
+ if(typeof r[1]!=='number'||!Number.isFinite(r[1])||r[1]<=0)throw new Error('Quotazione non disponibile: cella non numerica.');
+ // Sheets serial dates are local wall time: require explicit ISO timestamps to avoid false timezone conversions.
+ if(typeof r[3]!=='string'||!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d\d:\d\d)$/.test(r[3]))throw new Error('Data/ora quotazione: usare testo ISO con fuso, non NOW().');
+ const date=iso(r[3]);if(Date.parse(date)>Date.now()+300000)throw new Error('Quotazione nel futuro.');
+ return quote(`sheets:${symbol}`,String(r[1]),date,date.slice(0,10),'Google Sheets · GOOGLEFINANCE (ritardato)');
+}
+export function parseFonte(html:string,period:string):Quote {
+ const $=load(html),[year,month]=period.split('-');let found:string|undefined;
+ $('table').each((_,table)=>{
+  const heading=$(table).prevAll('h1,h2,h3,h4,p').first().text();
+  // Some pages wrap the year heading: use the nearest preceding year in document order.
+  const preceding=$.root().text().split($(table).text())[0];
+  const years=(heading.match(/20\d\d/g)??preceding.match(/20\d\d/g)??[]);if(years[years.length-1]!==year)return;
+  $(table).find('tr').each((_,row)=>{const cells=$(row).find('td,th').map((_,c)=>$(c).text().trim()).get();if(cells[0]?.toLowerCase().includes(months[Number(month)-1])&&cells[1])found=euro(cells[1]);});
+ });
+ if(!found)throw new Error(`Valore quota ${period} non ancora pubblicato.`);
+ const date=monthDueDate(period,31);return quote('fonte:DINAMICO',found,date+'T12:00:00Z',period,'Fon.Te. · ufficiale');
+}
+export function parseFideuram(html:string,symbol:string,period:string):Quote {
+ const $=load(html);let result:Quote|undefined;
+ $('tr').each((_,row)=>{
+  const cells=$(row).find('td,th').map((_,c)=>$(c).text().replace(/\s+/g,' ').trim()).get();
+  if(!cells.some(c=>c.toUpperCase()===symbol.toUpperCase()))return;
+  const date=cells.join(' ').match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!date)return;
+  const asOf=`${date[3]}-${date[2]}-${date[1]}`;if(asOf.slice(0,7)!==period)return;
+  const price=cells.find(c=>/^€?\s*\d+[.,]\d+\s*€?$/.test(c));if(price)result=quote(`fideuram:${symbol}`,euro(price),asOf+'T12:00:00Z',period,'Fideuram Vita · ufficiale');
+ });
+ if(!result)throw new Error(`Valore quota ${symbol} ${period} non ancora pubblicato.`);return result;
+}
+// Deliberately bounded exchange coverage: additional markets require calendar fixtures before admission.
+const exchanges:Record<string,{zone:string;close:number;holidays:string[]}>={
+ BIT:{zone:'Europe/Rome',close:18*60,holidays:['01-01','04-03','04-06','05-01','12-24','12-25','12-26','12-31']},
+};
+export function duePeriod(kind:AssetClass,now:Date,pensionDay:number,exchange='BIT'):string|null {
+ const cal=exchanges[exchange];if(kind!=='pension'&&!cal)return null;
+ const zone=kind==='pension'?'Europe/Rome':cal.zone;
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
+ const date=`${parts.year}-${parts.month}-${parts.day}`;
+ if(kind==='pension'){
+  if(date<monthDueDate(date.slice(0,7),pensionDay))return null;
+  const prior=new Date(Date.UTC(Number(parts.year),Number(parts.month)-2,1));return prior.toISOString().slice(0,7);
+ }
+ // Calendar fixtures cover 2026–2028. Fail closed outside maintained years.
+ const year=Number(parts.year);if(year<2026||year>2028)return null;
+ const easter:Record<number,string[]>={2026:['04-03','04-06'],2027:['03-26','03-29'],2028:['04-14','04-17']};
+ const holiday=(d:string)=>cal.holidays.filter(h=>!['04-03','04-06'].includes(h)).concat(easter[year]??[]).includes(d.slice(5));
+ const weekday=new Date(date+'T12:00:00Z').getUTCDay();
+ if(weekday===0||weekday===6||holiday(date)||Number(parts.hour)*60+Number(parts.minute)<cal.close)return null;
+ if(kind==='bond'){
+  let next=new Date(date+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+1);
+  while(next.getUTCDay()!==0&&next.getUTCDay()!==6&&holiday(next.toISOString().slice(0,10)))next.setUTCDate(next.getUTCDate()+1);
+  if(next.getUTCDay()!==0&&next.getUTCDay()!==6)return null;
+ }
+ return date;
+}
+export function validateInstrument(i:Instrument):void {
+ if(i.currency!=='EUR')throw new Error('V1 automatica solo EUR.');
+ if(i.provider==='sheets'&&(!/^BIT:[A-Z0-9._-]{1,30}$/.test(i.symbol)||i.assetClass==='pension'))throw new Error('Titolo non coperto: indicare ticker BIT:…; altre borse manuali.');
+ if(i.provider==='fonte'&&(i.symbol!=='DINAMICO'||i.assetClass!=='pension'))throw new Error('Comparto Fon.Te. non supportato.');
+ if(i.provider==='fideuram'&&(!['CRESCITA','MILLENNIALS'].includes(i.symbol)||i.assetClass!=='pension'))throw new Error('Comparto Fideuram non supportato.');
+ if(i.provider==='manual')throw new Error('Strumento scoperto: mantieni la gestione manuale.');
+ if(i.provider==='sheets'&&i.assetClass==='bond'&&!i.symbol.includes('ETF'))throw new Error('Obbligazioni: necessario adattatore verificato. Mantieni manuale.');
+}
+export {instrumentKey};
