@@ -9,7 +9,7 @@ const money=(value:Decimal)=>value.toDecimalPlaces(2).toString();
 const positive=(value:string,name='Importo')=>{const n=dec(value);if(n.lte(0))throw new Error(`${name} deve essere positivo.`);return n;};
 export const validDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
 export type AssetClass='equity'|'bond'|'pension';
-export interface Instrument {provider:'sheets'|'fonte'|'fideuram'|'manual';symbol:string;assetClass:AssetClass;currency:'EUR';isin?:string;exchange?:string;internalMix?:{label:string;percent:number}[]}
+export interface Instrument {provider:'sheets'|'fonte'|'fideuram'|'manual';symbol:string;assetClass:AssetClass;currency:'EUR';isin?:string;exchange?:string;securityType?:'stock'|'etf'|'bond';pricingUnit?:'unit'|'percentOfPar';internalMix?:{label:string;percent:number}[]}
 export interface OpeningComponent {id:string;name:string;instrument:Instrument;units?:string;unitsQuality?:'actual'|'estimated';valueEUR?:string;priceEUR?:string;priceDate?:string;costEUR:string|null;tfrUnits?:string;tfrQuality?:'actual'|'estimated'}
 export interface Opening {date:string;components:OpeningComponent[];tfrPaidEUR:string;futureAllocation?:{componentId:string;percent:number}[];coveredThrough?:string}
 export interface Component {id:string;name:string;instrument:Instrument;units:string;unitsQuality:'actual'|'estimated';costEUR:string|null;tfrUnits:string;tfrComplete:boolean;tfrQuality:'actual'|'estimated'}
@@ -97,12 +97,13 @@ export function valuePosition(state:LedgerState,prices:Record<string,Quote>):Val
   if(c.costEUR!==null)cost=cost.plus(c.costEUR);
   if(dec(c.units).eq(0))continue;
   const quote=prices[c.id];if(!quote)throw new Error(`Quotazione mancante per ${c.name}.`);
+  if(quote.instrumentKey!==instrumentKey(c.instrument))throw new Error('Quotazione di uno strumento diverso.');
   const price=positive(quote.priceEUR,'Quotazione');if(!quote.asOf||!Number.isFinite(Date.parse(quote.asOf)))throw new Error('Data quotazione mancante.');
   total=total.plus(dec(c.units).mul(price));tfr=tfr.plus(dec(c.tfrUnits).mul(price));dates.push(quote.asOf);periods.add(quote.period);sources.add(quote.source);
  }
  if(periods.size>1)throw new Error('Quotazioni di periodo diverso: conservato ultimo insieme completo.');
  const complete=state.components.every(c=>c.tfrComplete),estimated=state.components.some(c=>c.tfrQuality==='estimated');
- return {valueEUR:money(total.plus(state.pendingEUR)),quotedEUR:money(total),pendingEUR:state.pendingEUR,costEUR:state.components.some(c=>c.costEUR===null)?null:money(cost),tfrValueEUR:complete||tfr.gt(0)?money(tfr):null,tfrStatus:!complete?(tfr.gt(0)?'partial':'unknown'):estimated?'estimated':'complete',unitsEstimated:state.components.some(c=>c.unitsQuality==='estimated'),asOf:dates.sort()[0]??'',sources:[...sources],prices};
+ return {valueEUR:money(total.plus(state.pendingEUR)),quotedEUR:money(total),pendingEUR:state.pendingEUR,costEUR:state.components.some(c=>c.costEUR===null)?null:money(cost.plus(state.pendingEUR)),tfrValueEUR:complete||tfr.gt(0)?money(tfr):null,tfrStatus:!complete?(tfr.gt(0)?'partial':'unknown'):estimated?'estimated':'complete',unitsEstimated:state.components.some(c=>c.unitsQuality==='estimated'),asOf:dates.sort()[0]??'',sources:[...sources],prices};
 }
 export function monthDueDate(month:string,day:number):string {
  if(!/^\d{4}-\d{2}$/.test(month)||!Number.isInteger(day)||day<1||day>31)throw new Error('Giorno pensione non valido.');

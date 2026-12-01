@@ -555,3 +555,21 @@ describe('metrics (daily aggregate)', () => {
     await assertSucceeds(getDoc(doc(dbOf(ADMIN), 'metrics/2026-06-23')));
   });
 });
+
+describe('automatic investment canonical documents',()=>{
+ it('only admin owner reads; every client is denied canonical writes',async()=>{
+  const path=`users/${ADMIN}/investmentPositions/g`;
+  await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),path),{categoryId:'g'});});
+  await assertSucceeds(getDoc(doc(dbOf(ADMIN),path)));
+  await assertFails(getDoc(doc(dbOf(A),path)));
+  await assertFails(setDoc(doc(dbOf(ADMIN),path),{categoryId:'g',revision:2}));
+  await assertFails(setDoc(doc(dbOf(ADMIN),`users/${ADMIN}/meta/investmentAutomation`),{enabled:true}));
+ });
+ it('linked investment transactions are server-only while ordinary manual positions remain writable',async()=>{
+  await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),`users/${ADMIN}/investmentPositions/g`),{categoryId:'g'});await setDoc(doc(c.firestore(),`users/${ADMIN}/transactions/a`),validTxn({type:'investment',category:'g'}));});
+  await assertFails(setDoc(doc(dbOf(ADMIN),`users/${ADMIN}/transactions/b`),validTxn({type:'investment',category:'g'})));
+  await assertFails(updateDoc(doc(dbOf(ADMIN),`users/${ADMIN}/transactions/a`),{amount:50}));
+  await assertFails(deleteDoc(doc(dbOf(ADMIN),`users/${ADMIN}/transactions/a`)));
+  await assertSucceeds(setDoc(doc(dbOf(ADMIN),`users/${ADMIN}/transactions/m`),validTxn({type:'investment',category:'manual'})));
+ });
+});

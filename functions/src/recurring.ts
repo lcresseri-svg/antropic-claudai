@@ -1,3 +1,7 @@
+import {carryManualValue} from './domain/investmentOperations';
+import {ADMIN_UID} from './shared';
+import {Position,InvestmentEvent,replayPosition,valuePosition} from './domain/investmentLedger';
+import {pendingEventForRow} from './investmentLegacyBridge';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { db, sendToUser, addPeriod, Freq } from './shared';
 
@@ -107,13 +111,20 @@ export const processRecurringTransactions = onSchedule(
         // atomic and idempotent (a re-run sees the already-advanced template and
         // creates nothing). Guard 400 keeps writes well under the 500 limit.
         const createdHere = await db.runTransaction(async (trx) => {
+          const positionRef=db.doc(`users/${userId}/investmentPositions/${tx.category??'__none__'}`);
+          const positionSnap=isInvestment&&userId===ADMIN_UID?await trx.get(positionRef):null;
+          const position=positionSnap?.exists?positionSnap.data() as Position:null;
+          const eventSnaps=position?await trx.get(positionRef.collection('events')):null;
+          const ledgerEvents=(eventSnaps?.docs.map(e=>e.data() as InvestmentEvent)??[]);
+          const freshTemplate=await trx.get(doc.ref);
+          if(!freshTemplate.exists||freshTemplate.data()?.date!==tx.date)return 0;
           const settingsSnap = isInvestment ? await trx.get(settingsRef) : null;
           const categories: CategoryLike[] =
             ((settingsSnap?.data()?.categories as CategoryLike[] | undefined) ?? [])
               .map(c => ({ ...c }));
 
           let date = tx.date as string;
-          let guard = 400;
+          let guard = position?180:400;
           let count = 0;
           let valuesChanged = false;
           const now = Date.now();
@@ -122,7 +133,11 @@ export const processRecurringTransactions = onSchedule(
             // Override date: each catch-up instance lands on its own occurrence
             // date, not the template's original (first) date in instanceData.
             const instance: Record<string, unknown> = { ...instanceData, id: newRef.id, seriesId, date };
-            if (isInvestment && settingsSnap?.exists) {
+            if(position){
+              const event=pendingEventForRow(position,newRef.id,instance as any);
+              if(event){instance.investmentPositionId=position.categoryId;instance.investmentOperationId=event.id;ledgerEvents.push(event);trx.set(positionRef.collection('events').doc(event.id),{...event,cash:{account:instance.account??'',feeEUR:'0',description:instance.description??'Versamento ricorrente'},sourceTransactionId:newRef.id});}
+            }
+            if (isInvestment && settingsSnap?.exists && !position) {
               // Sequentially-clamped controvalore effect, stamped on the
               // instance so the client treats it as managed (exact revert on
               // edit/delete, never applied twice).
@@ -136,6 +151,7 @@ export const processRecurringTransactions = onSchedule(
           }
 
           if (count > 0) {
+            if(position){const state=replayPosition(position.opening,ledgerEvents);trx.set(positionRef,{...position,state,valuation:valuePosition(state,position.prices),manualValue:carryManualValue(position,valuePosition(state,position.prices),today),revision:position.revision+1,updatedAt:new Date().toISOString()});}
             // Always advance the template to its next date — even past `until`,
             // in which case it becomes an EXPIRED template (kept in Firestore,
             // hidden from lists/totals, still resolvable as a series).

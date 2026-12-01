@@ -17,26 +17,28 @@ export function parseSheetRows(rows:unknown[][],symbol:string):Quote {
  return quote(`sheets:${symbol}`,String(r[1]),date,date.slice(0,10),'Google Sheets · GOOGLEFINANCE (ritardato)');
 }
 export function parseFonte(html:string,period:string):Quote {
- const $=load(html),[year,month]=period.split('-');let found:string|undefined;
- $('table').each((_,table)=>{
-  const heading=$(table).prevAll('h1,h2,h3,h4,p').first().text();
-  // Some pages wrap the year heading: use the nearest preceding year in document order.
-  const preceding=$.root().text().split($(table).text())[0];
-  const years=(heading.match(/20\d\d/g)??preceding.match(/20\d\d/g)??[]);if(years[years.length-1]!==year)return;
-  $(table).find('tr').each((_,row)=>{const cells=$(row).find('td,th').map((_,c)=>$(c).text().trim()).get();if(cells[0]?.toLowerCase().includes(months[Number(month)-1])&&cells[1])found=euro(cells[1]);});
+ const $=load(html);const values=new Map<string,string>();
+ $('h5.toggle-acf').each((_,heading)=>{
+  const year=$(heading).text().trim();if(!/^20\d\d$/.test(year))return;
+  $(heading).next('.toggle-content-acf').find('.toggle_element_row').each((_,row)=>{
+   const cells=$(row).find('span').map((_,c)=>$(c).text().trim()).get();const m=months.indexOf(cells[0]?.toLowerCase());
+   if(m>=0&&cells[1])values.set(`${year}-${String(m+1).padStart(2,'0')}`,euro(cells[1]));
+  });
  });
- if(!found)throw new Error(`Valore quota ${period} non ancora pubblicato.`);
- const date=monthDueDate(period,31);return quote('fonte:DINAMICO',found,date+'T12:00:00Z',period,'Fon.Te. · ufficiale');
+ // Table variant retained for source revisions and minimal fixtures.
+ $('table').each((_,table)=>{const year=$(table).prevAll('h1,h2,h3,h4,h5,p').first().text().match(/20\d\d/)?.[0];if(!year)return;$(table).find('tr').each((_,row)=>{const cells=$(row).find('td,th').map((_,c)=>$(c).text().trim()).get();const m=months.indexOf(cells[0]?.toLowerCase());if(m>=0&&cells[1])values.set(`${year}-${String(m+1).padStart(2,'0')}`,euro(cells[1]));});});
+ const selected=period||[...values.keys()].sort().pop();const found=selected?values.get(selected):undefined;
+ if(!found||!selected)throw new Error(`Valore quota ${period} non ancora pubblicato.`);
+ return quote('fonte:DINAMICO',found,monthDueDate(selected,31)+'T12:00:00Z',selected,'Fon.Te. · ufficiale');
 }
 export function parseFideuram(html:string,symbol:string,period:string):Quote {
- const $=load(html);let result:Quote|undefined;
- $('tr').each((_,row)=>{
-  const cells=$(row).find('td,th').map((_,c)=>$(c).text().replace(/\s+/g,' ').trim()).get();
-  if(!cells.some(c=>c.toUpperCase()===symbol.toUpperCase()))return;
-  const date=cells.join(' ').match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!date)return;
-  const asOf=`${date[3]}-${date[2]}-${date[1]}`;if(asOf.slice(0,7)!==period)return;
-  const price=cells.find(c=>/^€?\s*\d+[.,]\d+\s*€?$/.test(c));if(price)result=quote(`fideuram:${symbol}`,euro(price),asOf+'T12:00:00Z',period,'Fideuram Vita · ufficiale');
+ const $=load(html);const values:Quote[]=[];
+ $('[aria-label]').each((_,el)=>{
+  const label=$(el).attr('aria-label')??'';const m=label.match(/^FIDEURAM (CRESCITA|MILLENNIALS)\. Data (\d{2})\/(\d{2})\/(\d{4})\. Valore quota in Euro ([\d.,]+)/i);
+  if(m&&m[1].toUpperCase()===symbol.toUpperCase()){const date=`${m[4]}-${m[3]}-${m[2]}`;values.push(quote(`fideuram:${symbol}`,euro(m[5]),date+'T12:00:00Z',date.slice(0,7),'Fideuram Vita · ufficiale'));}
  });
+ $('tr').each((_,row)=>{const cells=$(row).find('td,th').map((_,c)=>$(c).text().replace(/\s+/g,' ').trim()).get();if(!cells.some(c=>c.toUpperCase()===symbol.toUpperCase()))return;const date=cells.join(' ').match(/(\d{2})\/(\d{2})\/(\d{4})/);const price=cells.find(c=>/^€?\s*\d+[.,]\d+\s*€?$/.test(c));if(date&&price){const asOf=`${date[3]}-${date[2]}-${date[1]}`;values.push(quote(`fideuram:${symbol}`,euro(price),asOf+'T12:00:00Z',asOf.slice(0,7),'Fideuram Vita · ufficiale'));}});
+ const result=values.filter(q=>!period||q.period===period).sort((a,b)=>b.asOf.localeCompare(a.asOf))[0];
  if(!result)throw new Error(`Valore quota ${symbol} ${period} non ancora pubblicato.`);return result;
 }
 // Deliberately bounded exchange coverage: additional markets require calendar fixtures before admission.
@@ -71,6 +73,6 @@ export function validateInstrument(i:Instrument):void {
  if(i.provider==='fonte'&&(i.symbol!=='DINAMICO'||i.assetClass!=='pension'))throw new Error('Comparto Fon.Te. non supportato.');
  if(i.provider==='fideuram'&&(!['CRESCITA','MILLENNIALS'].includes(i.symbol)||i.assetClass!=='pension'))throw new Error('Comparto Fideuram non supportato.');
  if(i.provider==='manual')throw new Error('Strumento scoperto: mantieni la gestione manuale.');
- if(i.provider==='sheets'&&i.assetClass==='bond'&&!i.symbol.includes('ETF'))throw new Error('Obbligazioni: necessario adattatore verificato. Mantieni manuale.');
+ if(i.provider==='sheets'&&i.assetClass==='bond'&&(i.securityType!=='etf'||i.pricingUnit!=='unit'))throw new Error('Obbligazioni: necessario adattatore verificato. Mantieni manuale.');
 }
 export {instrumentKey};
