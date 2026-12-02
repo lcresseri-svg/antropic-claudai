@@ -35,3 +35,9 @@ it('interpreta i seriali Sheets nel fuso reale, compresa l’ora legale',()=>{
  expect(parseSheetRows([['BIT:G',44.28,'EUR',serial('2026-07-01T17:35:00Z')]],'BIT:G','Europe/Rome','it_IT').asOf).toBe('2026-07-01T15:35:00.000Z');
  expect(parseSheetRows([['BIT:G',44.28,'EUR','30/11/2026 17:35:00']],'BIT:G','Europe/Rome','it_IT').asOf).toBe('2026-11-30T16:35:00.000Z');
 });
+
+it('riconosce lo stesso ticker nei formati Borsa Italiana e Milano', () => {
+  const row = ['G.MI', 44.28, 'EUR', '2026-11-30T16:40:00Z'];
+  expect(parseSheetRows([row], 'BIT:G').priceEUR).toBe('44.28');
+  expect(() => parseSheetRows([row, ['BIT:G', ...row.slice(1)]], 'BIT:G')).toThrow(/più quotazioni/);
+});

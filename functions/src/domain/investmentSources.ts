@@ -1,3 +1,4 @@
+import { normalizeMilanTicker } from "./investmentTicker";
 import { load } from "cheerio";
 import {
   dec,
@@ -132,10 +133,10 @@ export function parseSheetRows(
   locale = "it_IT",
 ): Quote {
   const matches = rows.filter(
-    (r) => String(r[0]).trim().toUpperCase() === symbol.toUpperCase(),
+    (r) => typeof r[0] === "string" && normalizeMilanTicker(r[0]) === normalizeMilanTicker(symbol),
   );
-  if (matches.length !== 1)
-    throw new Error("Ticker assente o duplicato nel foglio.");
+  if (!matches.length) throw new Error(`Quotazione non trovata per ${symbol}. Controlla il ticker.`);
+  if (matches.length > 1) throw new Error(`Ci sono più quotazioni per ${symbol} nel foglio Quotazioni.`);
   const r = matches[0];
   if (r[2] !== "EUR") throw new Error("Solo quotazioni EUR supportate.");
   if (typeof r[1] !== "number" || !Number.isFinite(r[1]) || r[1] <= 0)
