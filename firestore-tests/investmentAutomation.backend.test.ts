@@ -1,7 +1,8 @@
 import {beforeAll,afterAll,beforeEach,describe,it,expect,vi} from 'vitest';
 const host=process.env.FIRESTORE_EMULATOR_HOST;
 if(host&&!/^(localhost|127\.0\.0\.1):\d+$/.test(host))throw new Error('Solo emulatore locale');
-vi.mock('../functions/src/investmentQuotes',()=>({fetchInvestmentQuote:vi.fn(async(i:any)=>({instrumentKey:`${i.provider}:${i.symbol}`,priceEUR:'44.28',asOf:'2026-11-30T16:40:00Z',period:'2026-11-30',source:'Fixture · nessun accesso esterno'}))}));
+const quoteAsOf=vi.hoisted(()=>new Date().toISOString());
+vi.mock('../functions/src/investmentQuotes',()=>({fetchInvestmentQuote:vi.fn(async(i:any)=>({instrumentKey:`${i.provider}:${i.symbol}`,priceEUR:'44.28',asOf:quoteAsOf,period:'2026-11-30',source:'Fixture · nessun accesso esterno'}))}));
 let db:any,run:any;const uid='qPtCOJGRrwOZ2EfjxMHwW6ZISXX2';
 const opening={date:'2026-11-29',tfrPaidEUR:'0',components:[{id:'g',name:'Generali',instrument:{provider:'sheets',symbol:'BIT:G',assetClass:'equity',currency:'EUR'},units:'6.989802',costEUR:'280',tfrUnits:'0'}]};
 const call=(data:any,admin=true)=>run({data,auth:admin?{uid}:{uid:'other'}});
@@ -14,6 +15,18 @@ describe.skipIf(!host)('Valorizzazione investimenti backend — emulatore',()=>{
  beforeEach(async()=>{await db.recursiveDelete(db.doc(`users/${uid}`));await db.doc(`users/${uid}/meta/settings`).set({categories:[{id:'g',kind:'investment',label:'Generali',initialBalance:280},{id:'altro',kind:'expense'}],accounts:[{id:'bank'}]});});
  afterAll(async()=>{if(db){await db.recursiveDelete(db.doc(`users/${uid}`));}});
  it('nega ogni callable ai non admin',async()=>{await expect(call({action:'config',enabled:true,pensionDay:15,expectedRevision:0},false)).rejects.toThrow(/admin/);});
+ it('trova la quotazione solo per admin e accetta l’ultima seduta per un saldo più recente',async()=>{
+  const instrument=opening.components[0].instrument;
+  await expect(call({action:'lookupTitleQuote',instrument},false)).rejects.toThrow(/admin/);
+  const {quote}=await call({action:'lookupTitleQuote',instrument});
+  expect(quote).toMatchObject({instrumentKey:'sheets:BIT:G',priceEUR:'44.28',period:'2026-11-30'});
+  const preview=await call({action:'previewOpen',categoryId:'g',opening:{...opening,date:'2026-12-01'}});
+  expect(preview.valuation.valueEUR).toBe('309.51');
+  expect(await get()).toBeUndefined();
+  const {fetchInvestmentQuote}=await import('../functions/src/investmentQuotes');
+  vi.mocked(fetchInvestmentQuote).mockResolvedValueOnce({...quote,asOf:'2025-01-01T12:00:00Z'});
+  await expect(call({action:'lookupTitleQuote',instrument})).rejects.toThrow(/sette giorni/);
+ });
  it('config revisione e toggle inizialmente spento',async()=>{expect((await db.doc(`users/${uid}/meta/investmentAutomation`).get()).exists).toBe(false);await call({action:'config',enabled:false,pensionDay:31,expectedRevision:0});await expect(call({action:'config',enabled:true,pensionDay:15,expectedRevision:0})).rejects.toThrow(/cambiata/);});
  it('apertura non crea cassa e conserva il capitale storico',async()=>{await open();expect((await get()).valuation.valueEUR).toBe('309.51');expect((await db.collection(`users/${uid}/transactions`).get()).size).toBe(0);expect((await db.doc(`users/${uid}/meta/settings`).get()).data().categories[0].initialBalance).toBe(280);});
  it('commit atomico e concorrenza senza duplicati',async()=>{await open();const e=operation('buy1');await event(e,1);const p=await get();expect(p.state.components[0].units).toBe('7.989802');expect((await db.collection(`users/${uid}/transactions`).get()).size).toBe(2);await expect(event(e,1)).rejects.toThrow(/cambiata/);});
