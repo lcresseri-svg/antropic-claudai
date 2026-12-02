@@ -16,6 +16,7 @@ export function useAutomaticFixture():InvestmentAutomation{
  const allowed=params.has('autoInvest')&&params.get('user')!=='normal';
  const call=async<T,>(d:Record<string,any>):Promise<T>=>{
   if(params.has('failAuto'))throw Error('Fixture: fonte non disponibile. Ultimo valore conservato.');
+  if(d.action==='lookupTitleQuote')return {quote:{instrumentKey:'sheets:'+d.instrument.symbol,priceEUR:'44.28',asOf:'2026-10-31T12:00:00Z',period:'2026-10-31',source:'Dati illustrativi'}} as T;
   if(d.action==='config'){setConfig({...d,revision:config.revision+1});return {ok:true} as T;}
   if(d.action==='previewOpen'||d.action==='open'){
    const state=openPosition(d.opening),prices=pricesFor(d.opening),valuation=valuePosition(state,prices);if(d.action==='previewOpen')return {state,prices,valuation,previewHash:'local'} as T;

@@ -9,6 +9,7 @@ import { SheetShell } from "./SheetShell";
 import type {
   Opening,
   OpeningComponent,
+  Instrument,
   InvestmentEvent,
   Position,
   Valuation,
@@ -26,17 +27,23 @@ function Input({
   value,
   onChange,
   type = "text",
+  inputMode,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (s: string) => void;
   type?: string;
+  inputMode?: "decimal" | "text";
+  placeholder?: string;
 }) {
   return (
     <label className="block text-sm text-secondary space-y-1">
       {label}
       <input
         type={type}
+        inputMode={inputMode}
+        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="block w-full min-w-0 p-3 text-base bg-elevated rounded-xl text-primary"
@@ -471,25 +478,178 @@ export function AutomaticInvestmentControls({
     </section>
   );
 }
-export function ConnectionSheet({
+type ConnectionProps = { category: CategoryDef; onClose: () => void };
+type TitlePreview = {
+  valuation: Valuation;
+  prices: Record<string, Quote>;
+  previewHash: string;
+  afterCutoffCount?: number;
+};
+
+export function ConnectionSheet(props: ConnectionProps) {
+  const [advanced, setAdvanced] = useState<Opening | true | null>(
+    props.category.fundType === "pension" ? true : null,
+  );
+  return advanced
+    ? <AdvancedConnectionSheet {...props} initialOpening={advanced === true ? undefined : advanced} />
+    : <TitleConnectionSheet {...props} onAdvanced={setAdvanced} />;
+}
+
+function TitleConnectionSheet({ category, onClose, onAdvanced }: ConnectionProps & { onAdvanced: (opening: Opening) => void }) {
+  const { investmentAutomation } = useSettings();
+  const [componentId] = useState(() => crypto.randomUUID());
+  const [ticker, setTicker] = useState("");
+  const [units, setUnits] = useState("");
+  const [cost, setCost] = useState("");
+  const [date, setDate] = useState(() => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date()));
+  const [type, setType] = useState(category.fundType === "bond" ? "bond-etf" : "stock");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [preview, setPreview] = useState<TitlePreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const cleanedTicker = ticker.trim().toUpperCase();
+  const symbol = !cleanedTicker || cleanedTicker.includes(":") ? cleanedTicker : "BIT:" + cleanedTicker;
+  const validTicker = /^BIT:[A-Z0-9._-]{1,30}$/.test(symbol);
+  const decimal = (value: string) => /^\d+(?:[.,]\d+)?$/.test(value.trim());
+  const instrument: Instrument = {
+    provider: "sheets",
+    symbol,
+    currency: "EUR",
+    exchange: "BIT",
+    assetClass: type === "bond-etf" ? "bond" : "equity",
+    securityType: type === "stock" ? "stock" : "etf",
+    pricingUnit: "unit",
+  };
+  const quantity = num(units.trim());
+  const opening: Opening = {
+    date,
+    coveredThrough: date,
+    tfrPaidEUR: "0",
+    components: [{
+      id: componentId,
+      name: symbol,
+      instrument,
+      units: quantity,
+      costEUR: cost.trim() ? num(cost.trim()) : null,
+      tfrUnits: "0",
+    }],
+  };
+  const run = async (action: "lookupTitleQuote" | "previewOpen" | "open") => {
+    if (!investmentAutomation || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (action === "lookupTitleQuote") {
+        const result = await investmentAutomation.call<{ quote: Quote }>({ action, instrument });
+        setQuote(result.quote);
+      } else if (action === "previewOpen") {
+        const result = await investmentAutomation.call<TitlePreview>({ action, categoryId: category.id, opening });
+        setQuote(result.prices[componentId]);
+        setPreview(result);
+      } else if (preview) {
+        await investmentAutomation.call({
+          action, categoryId: category.id, opening, prices: preview.prices, previewHash: preview.previewHash,
+        });
+        onClose();
+      }
+    } catch (e) {
+      if (action === "open") setPreview(null);
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SheetShell open overlayZIndex={80} title="Collega quotazione" subtitle={category.label}
+      onClose={onClose} saving={busy} draftSignature={JSON.stringify({ ticker, units, cost, date, type })}>
+      {preview && quote ? (
+        <div className="space-y-3" aria-live="polite">
+          <h3 className="font-semibold">Conferma collegamento</h3>
+          <p className="text-sm text-secondary">{symbol} · {units} quote · saldo al {date}</p>
+          <TitleQuote quote={quote} />
+          <p className="text-sm text-secondary">Controvalore</p>
+          <p className="text-2xl font-semibold balance-num">{formatCurrency(Number(preview.valuation.valueEUR))}</p>
+          {!!preview.afterCutoffCount && (
+            <p className="text-sm text-secondary">Versamenti successivi al saldo inclusi e in attesa di quote: {preview.afterCutoffCount}.</p>
+          )}
+          <p className="text-sm text-secondary">
+            {investmentAutomation?.config.enabled ? "La posizione seguirà gli aggiornamenti programmati." : "Per gli aggiornamenti programmati, attiva Valorizzazione automatica in Impostazioni → Investimenti."}
+          </p>
+          <div className="flex justify-between gap-2">
+            <button type="button" className={button} disabled={busy} onClick={() => setPreview(null)}>Modifica</button>
+            <button type="button" className={button} disabled={busy} onClick={() => void run("open")}>
+              {busy ? "Collegamento…" : "Collega titolo"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <fieldset disabled={busy} className="min-w-0 space-y-3">
+          <Input label="Ticker" value={ticker} placeholder="Es. G o BIT:G"
+            onChange={(value) => { setTicker(value); setQuote(null); setError(""); }} />
+          <p className="text-sm text-secondary">Puoi usare la sigla di Borsa Italiana presente nel foglio Quotazioni.</p>
+          <button type="button" className={button} disabled={!validTicker} onClick={() => void run("lookupTitleQuote")}>
+            {busy ? "Attendi…" : quote ? "Ricontrolla quotazione" : "Cerca quotazione"}
+          </button>
+          {quote && <TitleQuote quote={quote} />}
+          <Input label="Quantità detenuta" value={units} inputMode="decimal" onChange={setUnits} />
+          <p className="text-sm text-secondary">Quote a fine giornata del {date.split("-").reverse().join("/")}.</p>
+          <details className="border-y border-divider py-2">
+            <summary className="min-h-[44px] py-3 cursor-pointer text-sm text-primary">Data, costo e tipo di titolo</summary>
+            <div className="space-y-3 pb-2">
+              <Input label="Data del saldo" type="date" value={date} onChange={setDate} />
+              <p className="text-sm text-secondary">Indica le quote detenute a fine giornata, incluse le operazioni di quella data.</p>
+              <Input label="Costo residuo (€), facoltativo" inputMode="decimal" value={cost} onChange={setCost} />
+              <Choice label="Tipo di titolo" value={type} onChange={setType} options={[
+                ["stock", "Azione"], ["etf", "ETF azionario"], ["bond-etf", "ETF obbligazionario · settimanale"],
+              ]} />
+            </div>
+          </details>
+          <div className="flex flex-wrap justify-between gap-2">
+            <button type="button" className={button} onClick={() => onAdvanced(opening)}>Fondi, comparti e stime</button>
+            <button type="button" className={button}
+              disabled={!quote || !date || !decimal(units) || !(Number(quantity) > 0) || Boolean(cost.trim() && !decimal(cost))}
+              onClick={() => void run("previewOpen")}>Verifica collegamento</button>
+          </div>
+        </fieldset>
+      )}
+      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+    </SheetShell>
+  );
+}
+
+function TitleQuote({ quote }: { quote: Quote }) {
+  const date = new Intl.DateTimeFormat("it-IT", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome",
+  }).format(new Date(quote.asOf));
+  const price = new Intl.NumberFormat("it-IT", {
+    style: "currency", currency: "EUR", maximumFractionDigits: 8,
+  }).format(Number(quote.priceEUR));
+  return (
+    <div role="status" className="border-y border-divider py-3 text-sm">
+      <p className="font-semibold text-primary">Ultimo prezzo · {price}</p>
+      <p className="text-secondary">{quote.source} · {date}</p>
+    </div>
+  );
+}
+
+function AdvancedConnectionSheet({
   category,
   onClose,
-}: {
-  category: CategoryDef;
-  onClose: () => void;
-}) {
+  initialOpening,
+}: ConnectionProps & { initialOpening?: Opening }) {
   const { investmentAutomation: a } = useSettings();
   const [step, setStep] = useState(0),
-    [date, setDate] = useState(today()),
+    [date, setDate] = useState(initialOpening?.date || today()),
     [capital, setCapital] = useState(
-      category.initialBalance === undefined
-        ? ""
-        : String(category.initialBalance),
+      initialOpening
+        ? (initialOpening.components[0]?.costEUR ?? "")
+        : String(category.initialBalance ?? ""),
     ),
     [value, setValue] = useState(String(category.currentValue ?? "")),
     [tfr, setTfr] = useState(String(category.tfrAmount ?? 0));
   const [components, setComponents] = useState<OpeningComponent[]>([
-    newComponent(),
+    ...(initialOpening?.components[0]?.name ? initialOpening.components : [newComponent()]),
   ]);
   const [future, setFuture] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false),

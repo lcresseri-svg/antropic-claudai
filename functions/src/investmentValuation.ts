@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { db, ADMIN_UID, logError } from "./shared";
 import {
   Opening,
+  Instrument,
   Position,
   InvestmentEvent,
   Quote,
@@ -56,6 +57,14 @@ export function assertInvestmentAdmin(uid: string | undefined) {
   if (uid !== ADMIN_UID)
     throw new HttpsError("permission-denied", "Anteprima riservata all’admin.");
 }
+async function latestTitleQuote(instrument: Instrument): Promise<Quote> {
+  const quote = await fetchInvestmentQuote(instrument, "");
+  if (Date.now() - Date.parse(quote.asOf) > 7 * 86400000) {
+    throw new Error("La quotazione risale a più di sette giorni fa. Aggiorna il foglio Quotazioni e riprova.");
+  }
+  return quote;
+}
+
 async function getPrices(
   opening: Opening,
   periods?: Record<string, string>,
@@ -311,9 +320,18 @@ export const investmentAutomation = onCall(runtime, async (request) => {
       });
       return { ok: true };
     }
+    if (d.action === "lookupTitleQuote") {
+      const instrument = d.instrument as Instrument | undefined;
+      if (instrument?.provider !== "sheets") {
+        throw new Error("Cerca un titolo o ETF presente nel foglio Quotazioni.");
+      }
+      return { quote: await latestTitleQuote(instrument) };
+    }
     const ref = positionRef(d.categoryId);
     if (d.action === "previewOpen" || d.action === "open") {
       const opening = d.opening as Opening;
+      const todayRome = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date());
+      if (opening.date > todayRome) throw new Error("La data del saldo non può essere futura.");
       let state = openPosition(opening);
       for (const c of opening.components) validateInstrument(c.instrument);
       const sourceQuery = user().collection("transactions");
@@ -356,7 +374,10 @@ export const investmentAutomation = onCall(runtime, async (request) => {
         openingEvents.map((v) => v.event),
       );
       const sourceFingerprint = JSON.stringify(captured);
-      const prices = await getPrices(opening);
+      const title = opening.components.length === 1 ? opening.components[0] : undefined;
+      const prices = title?.instrument.provider === "sheets"
+        ? { [title.id]: await latestTitleQuote(title.instrument) }
+        : await getPrices(opening);
       const valuation = valuePosition(state, prices);
       const previewHash = createHash("sha256")
         .update(JSON.stringify({ opening, prices, sourceFingerprint }))
