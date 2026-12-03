@@ -19,7 +19,7 @@ const mirror = (db: Firestore, uid: string) => doc(db,'users',uid,'meta','budget
 
 /** All reads precede writes; preserve unknown fields in both documents. */
 export async function saveMonthlyBudget(db: Firestore, uid: string, month: string, draft: MonthlyBudget,
-  expectedRevision: number | null, now = new Date()): Promise<MonthlyBudget> {
+  expectedRevision: number | null, now = new Date(), archiveWrappedTarget = false): Promise<MonthlyBudget> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
     throw new Error('Offline: bozza locale conservata. Riprova quando la rete è disponibile.');
   validateMonthlyBudget(draft);
@@ -38,6 +38,7 @@ export async function saveMonthlyBudget(db: Firestore, uid: string, month: strin
       ...(draft.planningV3?{planningV3:draft.planningV3}:{}),
       ...(draft.copiedFromMonth?{copiedFromMonth:draft.copiedFromMonth}:{}),
       ...(draft.confirmedAt!==undefined?{confirmedAt:draft.confirmedAt}:{}) };
+    if (archiveWrappedTarget) next.wrappedSavingsTarget = draft.savingsTarget;
     tx.set(ref(db,uid,month),next);
     if (isCurrent) tx.set(mirror(db,uid),{...(legacy?.data() ?? {}),...monthlyToBudgetState(next),
       ...(next.planningV3 ? {planningV3:next.planningV3} : {})});

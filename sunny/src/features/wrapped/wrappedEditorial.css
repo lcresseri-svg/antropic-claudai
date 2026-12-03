@@ -10,10 +10,10 @@
   color-scheme: light;
 }
 .we-shell { height: 100%; isolation: isolate; position: relative; }
-:is(.we-shell, .we-reel)[data-theme="sun"] { --we-paper: #efc868; --we-ink: #312419; --we-accent: #714329; }
-:is(.we-shell, .we-reel)[data-theme="honey"] { --we-paper: #f0dfc0; }
-:is(.we-shell, .we-reel)[data-theme="sage"] { --we-paper: #e4e6d3; --we-ink: #2a331f; --we-accent: #485438; }
-html:has(.we-shell), html:has(.we-shell) body { background-color: var(--wrapped-status-color, #efc868); }
+:is(.we-shell, .we-reel)[data-theme="sun"] { --we-tint: #efc868; --we-ink: #312419; --we-accent: #714329; }
+:is(.we-shell, .we-reel)[data-theme="honey"] { --we-tint: #f0dfc0; }
+:is(.we-shell, .we-reel)[data-theme="sage"] { --we-tint: #e4e6d3; --we-ink: #2a331f; --we-accent: #485438; }
+html:has(.we-shell), html:has(.we-shell) body { background-color: var(--wrapped-status-color, #f7eed8); transition-property: color; }
 .we-shell button, .we-sheet button { color: inherit; }
 .we-shell button:focus-visible, .we-sheet button:focus-visible, .we-shell summary:focus-visible, .we-deck:focus-visible {
   outline: 2px solid currentColor; outline-offset: 3px;
@@ -29,7 +29,8 @@ html:has(.we-shell), html:has(.we-shell) body { background-color: var(--wrapped-
 .we-viewport { position: relative; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; }
 .we-viewport::-webkit-scrollbar { display: none; }
-.we-reel { position: relative; display: grid; min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always; isolation: isolate; }
+.we-reel { position: relative; display: grid; min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always; isolation: isolate;
+  background: linear-gradient(var(--we-paper) calc(76px + env(safe-area-inset-top)), var(--we-tint, var(--we-paper))); }
 .we-reel::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .14;
   background: radial-gradient(circle, currentColor .65px, transparent .9px) 0 0 / 5px 5px;
   mask-image: linear-gradient(150deg, transparent 38%, #000 100%); }
@@ -75,12 +76,12 @@ html:has(.we-shell), html:has(.we-shell) body { background-color: var(--wrapped-
 .we-cover-title b { position: absolute; left: 15%; top: 58%; width: min(23vw, 104px); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(#4e2920 1px, transparent 1.4px) 0 0 / 4px 4px, #a6483e; mix-blend-mode: multiply; animation: we-stamp .65s .17s both; }
 
-.we-macros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
-.we-macros > button { position: relative; display: grid; gap: 4px; min-width: 0; min-height: 57px; text-align: left; padding: 7px 9px;
+.we-macros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0 0 12px; padding: 0; list-style: none; }
+.we-macros > li { position: relative; display: grid; gap: 4px; min-width: 0; min-height: 57px; text-align: left; padding: 7px 9px;
   border: 1px solid var(--we-line); background: var(--we-wash); overflow-wrap: anywhere; font-size: 12px; font-weight: 700;
   animation: we-rise .35s calc(min(var(--i), 7) * 32ms) both; }
-.we-macros > button::after { position: absolute; content: ''; bottom: 0; left: 0; height: 2px; background: var(--we-accent); width: var(--share); transform-origin: left center; animation: we-bar .65s both; }
-.we-macros > button[aria-pressed="true"] { border-color: var(--we-accent); color: var(--we-accent); }
+.we-macros > li::after { position: absolute; content: ''; bottom: 0; left: 0; height: 2px; background: var(--we-accent); width: var(--share); transform-origin: left center; animation: we-bar .65s both; }
+.we-macros > li:first-child { border-color: var(--we-accent); color: var(--we-accent); }
 .we-macros strong { font-size: 19px; line-height: 1; }
 .we-detail-line { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 5px 0; padding-block: 6px; border-top: 1px solid var(--we-line); font-size: 14px; overflow-wrap: anywhere; }
 .we-detail-line > * { min-width: 0; }
@@ -144,6 +145,14 @@ html:has(.we-shell), html:has(.we-shell) body { background-color: var(--wrapped-
 .we-dial-controls { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 9px; margin: 8px 0; }
 .we-dial { width: min(100%, 215px); aspect-ratio: 1; margin: auto; position: relative; touch-action: none; user-select: none; cursor: grab; }
 .we-dial:active { cursor: grabbing; }
+.we-dial::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 225deg, var(--we-accent) 0 var(--swept), var(--we-line) var(--swept) 270deg, transparent 270deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+.we-dial[data-turning] .we-dial-needle { transition: none; }
+.we-dial-limits { display: flex; justify-content: space-between; width: min(94px, 42%); margin: -12px auto 0;
+  font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.we-dial-hint { text-align: center; margin: 8px 0 12px; }
+.we-scene > .we-primary-action { align-self: stretch; background-color: var(--we-ink); color: var(--we-paper); }
 .we-dial:focus-within { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 50%; }
 .we-dial-mark, .we-dial-needle { position: absolute; inset: 0; transform: rotate(var(--mark)); pointer-events: none; }
 .we-dial-mark::before, .we-dial-needle::before { content: ''; position: absolute; left: calc(50% - 1px); top: 0; height: 8px; width: 2px; background: var(--we-line); }
@@ -196,3 +205,11 @@ html:has(.we-shell), html:has(.we-shell) body { background-color: var(--wrapped-
 @media (prefers-reduced-motion: reduce) {
   .we-shell *, .we-shell *::before, .we-shell *::after, .we-sheet * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.we-goal-amount { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; }
+.we-goal-amount > div { min-width: 0; text-align: center; }
+.we-goal-amount strong { display: block; font-size: clamp(24px, 8vw, 46px); line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.we-goal-amount small { font-size: 13px; }
+.we-goal-options { display: flex; gap: 6px; flex-wrap: wrap; }
+.we-goal-options button { flex: 1; }
+.we-goal-options button[aria-pressed="true"] { border-color: var(--we-accent); background: var(--we-line); }

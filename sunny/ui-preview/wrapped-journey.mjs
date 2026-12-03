@@ -11,6 +11,13 @@ async function openWrapped(params, options = {}) {
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
   await page.goto(`${preview}?ui=3&${params}`);
+  await page.evaluate(() => {
+    for (const [media, content] of [['dark', '#090909'], ['light', '#FCFAF5']]) {
+      const tag = document.createElement('meta');
+      tag.name = 'theme-color'; tag.media = `(prefers-color-scheme: ${media})`; tag.content = content;
+      document.head.append(tag);
+    }
+  });
   await page.getByRole('button', { name: 'Wrapped test', exact: true }).click();
   await page.locator('[data-wrapped-panel="cover"]').waitFor();
   return page;
@@ -18,7 +25,7 @@ async function openWrapped(params, options = {}) {
 
 
 try {
-  const page = await openWrapped('theme=dark&wrappedSpending=rich');
+  const page = await openWrapped('theme=dark&wrappedSpending=rich&wrappedPastGoal');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const shell = page.locator('dialog.wrapped-shell');
@@ -40,13 +47,9 @@ try {
   assert.equal(await macroAnswer.getByRole('listitem').count(), 0);
   await feed.press('ArrowDown');
   const macros = shell.locator('[data-wrapped-panel="macro"][aria-current="true"]');
-  await macros.getByRole('button', { name: /^01 Casa / }).click();
-  await page.getByRole('dialog', { name: 'Casa', exact: true }).getByRole('button', { name: /Affitto/ }).first().click();
-  await page.getByRole('dialog', { name: 'Affitto', exact: true }).getByRole('heading', { name: 'Affitto' }).waitFor();
-  await page.getByRole('button', { name: '‹ Indietro', exact: true }).click();
-  assert.ok(await page.getByRole('dialog', { name: 'Casa', exact: true }).isVisible());
-  await page.keyboard.press('Escape');
-  assert.ok(await macros.isVisible());
+  await macros.getByRole('listitem').first().waitFor();
+  assert.equal(await macros.getByRole('button').count(), 0);
+  assert.doesNotMatch(await macros.innerText(), /Affitto|€/);
 
   const categoryPrompt = await wrappedChapter(page, 'category-prompt');
   await categoryPrompt.getByRole('button', { name: 'Casa', exact: true }).click();
@@ -55,6 +58,14 @@ try {
   assert.match(await categoryAnswer.innerText(), /Ci hai preso/);
   const category = await wrappedChapter(page, 'category');
   assert.equal(await category.getByRole('listitem').count(), 5);
+
+  await category.getByRole('button', { name: /^01 Casa / }).click();
+  await page.getByRole('dialog', { name: 'Casa', exact: true }).getByRole('button', { name: /Affitto/ }).first().click();
+  await page.getByRole('dialog', { name: 'Affitto', exact: true }).getByRole('heading', { name: 'Affitto' }).waitFor();
+  await page.getByRole('button', { name: '‹ Indietro', exact: true }).click();
+  assert.ok(await page.getByRole('dialog', { name: 'Casa', exact: true }).isVisible());
+  await page.keyboard.press('Escape');
+  assert.ok(await category.isVisible());
 
   const first = await wrappedChapter(page, 'first');
   await first.getByRole('button', { name: /Gira lo scontrino/ }).click();
@@ -74,6 +85,20 @@ try {
   const dial = habit.getByRole('slider', { name: 'Stima il numero di volte' });
   await dial.press('ArrowRight');
   assert.equal(await dial.getAttribute('aria-valuetext'), '11 volte');
+  await dial.press('End');
+  const box = await habit.locator('.we-dial').boundingBox();
+  const point = angle => {
+    const radians = angle * Math.PI / 180;
+    return [box.x + box.width / 2 + Math.sin(radians) * box.width * .4,
+      box.y + box.height / 2 - Math.cos(radians) * box.height * .4];
+  };
+  await page.mouse.move(...point(135));
+  await page.mouse.down();
+  for (const angle of [155, 175, -175, -155]) await page.mouse.move(...point(angle));
+  await page.mouse.up();
+  assert.equal(await dial.inputValue(), await dial.getAttribute('max'));
+  await habit.getByRole('button', { name: 'Diminuisci la stima di uno' }).click();
+  assert.equal(Number(await dial.inputValue()), Number(await dial.getAttribute('max')) - 1);
   await shell.getByRole('button', { name: 'Scopri il numero', exact: true }).click();
   await habit.getByText('48 volte.', { exact: true }).waitFor();
   const recurring = await wrappedChapter(page, 'recurring');
@@ -93,6 +118,8 @@ try {
   await (await wrappedChapter(page, 'investment')).getByText('Versati', { exact: true }).waitFor();
 
   const summary = await wrappedChapter(page, 'summary');
+  await summary.getByText('Nel Wrapped 2025 avevi scelto', { exact: false }).waitFor();
+  assert.match(await summary.innerText(), /225,00\s+€ al mese/);
   const card = summary.getByRole('figure', { name: 'Anteprima dell’immagine' });
   assert.doesNotMatch(await card.innerText(), /€/);
   await summary.getByRole('checkbox', { name: 'Includi gli importi nell’immagine' }).check();
@@ -102,17 +129,26 @@ try {
   const replay = await wrappedChapter(page, 'summary');
   assert.doesNotMatch(await card.innerText(), /€/);
   await replay.getByRole('button', { name: 'Imposta l’obiettivo 2027', exact: true }).click();
-  await shell.getByRole('button', { name: 'Imposta obiettivo', exact: true }).click();
-  await shell.getByText('Obiettivo impostato', { exact: false }).waitFor();
+  const goal = shell.locator('[data-wrapped-panel="goal"][aria-current="true"]');
+  assert.equal((await wrappedChapters(page)).at(-1), 'goal');
+  await goal.getByRole('heading', { name: 'Quanto vuoi mettere da parte?' }).waitFor();
+  await goal.getByRole('button', { name: 'Aggiungi 50 euro' }).click();
+  await goal.getByRole('button', { name: 'Imposta obiettivo', exact: true }).click();
+  await goal.getByRole('status').getByText(/Obiettivo impostato/).waitFor();
   await page.keyboard.press('Escape');
   await shell.waitFor({ state: 'detached' });
   assert.equal(await page.locator('#preview-plan-writes').innerText(), '1');
+  assert.match(await page.locator('#preview-plan-writes').getAttribute('data-months'), /2027-01/);
+  await page.getByRole('button', { name: 'Wrapped test', exact: true }).click();
+  await (await wrappedChapter(page, 'goal')).getByRole('status').getByText(/Obiettivo impostato/).waitFor();
   assert.deepEqual(errors, []);
   await page.close();
 
   const mobile = await openWrapped('theme=light&noInvest&wrappedSpending=unbroken', {
     viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
   });
+  const tags = mobile.locator('meta[name="theme-color"]');
+  assert.deepEqual(await tags.evaluateAll(nodes => nodes.map(node => node.content)), ['#f7eed8', '#f7eed8']);
   const touch = await mobile.context().newCDPSession(mobile);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 148, y: 465 }] });
   for (const y of [435, 395, 350, 305, 255, 205, 155, 106]) {
@@ -120,13 +156,16 @@ try {
   }
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await mobile.locator('[data-wrapped-panel="macro-prompt"][aria-current="true"]').waitFor();
-  assert.equal(await mobile.locator('meta[name="theme-color"]').first().getAttribute('content'), '#f7eed8');
+  assert.deepEqual(await tags.evaluateAll(nodes => nodes.map(node => node.content)), ['#f7eed8', '#f7eed8']);
   assert.ok(!(await wrappedChapters(mobile)).includes('investment'));
   const mobileMacro = await wrappedChapter(mobile, 'macro');
   assert.equal(await mobileMacro.evaluate(node => getComputedStyle(node.querySelector('.we-scene')).animationName), 'none');
   assert.ok(await mobile.locator('.we-viewport').evaluate(node => node.scrollWidth <= node.clientWidth));
   const close = await mobile.getByRole('button', { name: 'Chiudi Wrapped' }).boundingBox();
   assert.ok(close && close.y >= 0 && close.y + close.height <= 568);
+  await mobile.getByRole('button', { name: 'Chiudi Wrapped' }).click();
+  await mobile.locator('.wrapped-shell').waitFor({ state: 'detached' });
+  assert.deepEqual(await tags.evaluateAll(nodes => nodes.map(node => node.content)), ['#090909', '#FCFAF5']);
   await mobile.close();
   console.log('PASS Wrapped: macro → movimento, quiz, scontrini, ghiera, entrate, investimenti, replay, obiettivo e formato 320 px.');
 } finally {

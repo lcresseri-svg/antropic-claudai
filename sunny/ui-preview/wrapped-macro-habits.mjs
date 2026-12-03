@@ -39,6 +39,6 @@ try{for(const scenario of cases.filter(s=>!process.env.SUNNY_MODES||process.env.
  await summary.getByRole('button',{name:/Imposta l.obiettivo/}).click();
  const before=await shell.textContent();await shell.getByRole('button',{name:'Aggiungi 50 euro',exact:true}).click();await shell.getByRole('button',{name:'Togli 50 euro',exact:true}).click();assert.equal(await shell.textContent(),before);
  await page.keyboard.press('Escape');await shell.waitFor({state:'detached'});assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('light')),theme==='light');
- results.push({...scenario,status:'passed',ids,checks:['conditional-stories','macro-details','exact-frequency','spending-order','content-width','summary','goal','escape','theme-restored']});
+ results.push({...scenario,status:'passed',ids,checks:['conditional-stories','macro-overview','exact-frequency','spending-order','content-width','summary','goal','escape','theme-restored']});
  await page.close();console.log('PASS',name);
 }assert.deepEqual(errors,[]);}finally{await browser.close();await writeFile(`${out}/results.json`,JSON.stringify({results,errors},null,2));}

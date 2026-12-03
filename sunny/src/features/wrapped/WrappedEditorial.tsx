@@ -3,6 +3,7 @@ import { ArcLogo } from '../../shared/components/ArcLogo';
 import { formatCurrency } from '../../utils';
 import type { WealthPoint } from '../dashboard/wealthAnalytics';
 import { WrappedDial, WrappedReceipt, WrappedReceiptDeck, WrappedTimeline, times, wrappedDate } from './WrappedEditorialControls';
+import { WrappedGoalScreen } from './WrappedGoalScreen';
 import { WrappedKeepsakeCard } from './WrappedKeepsakeCard';
 import { incomeComparisonPeriodText } from './wrappedIncomeCopy';
 import type { WrappedEditorialData, WrappedEditorialMonth, WrappedMovement } from './wrappedEditorial';
@@ -16,7 +17,7 @@ const chapters = [
   { id: 'first', theme: 'cream' }, { id: 'largest', theme: 'cream' }, { id: 'costs', theme: 'cream' },
   { id: 'expenses', theme: 'honey' }, { id: 'habit', theme: 'honey' }, { id: 'recurring', theme: 'honey' },
   { id: 'income-prompt', theme: 'sage' }, { id: 'income-answer', theme: 'sage' }, { id: 'income', theme: 'sage' }, { id: 'incomeMonths', theme: 'sage' },
-  { id: 'investment', theme: 'sage' }, { id: 'worth', theme: 'sage' }, { id: 'summary', theme: 'sun' },
+  { id: 'investment', theme: 'sage' }, { id: 'worth', theme: 'sage' }, { id: 'summary', theme: 'sun' }, { id: 'goal', theme: 'sun' },
 ] as const;
 type Chapter = typeof chapters[number]['id'];
 type Quiz = 'macro' | 'category' | 'income';
@@ -86,15 +87,16 @@ interface Props {
   enableInvestments: boolean;
   featured: WrappedStoryId | null;
   onClose: () => void;
-  onGoal: () => void;
+  previousGoal?: number;
+  nextGoal?: number;
+  onSaveGoal: (monthly: number) => Promise<unknown>;
   onSummary: () => void;
 }
 
-export function WrappedEditorial({ data, w, wealth, name, enableInvestments, featured, onClose, onGoal, onSummary }: Props) {
+export function WrappedEditorial({ data, w, wealth, name, enableInvestments, featured, onClose, previousGoal, nextGoal, onSaveGoal, onSummary }: Props) {
   const [chapter, setChapter] = useState<Chapter>('cover');
   const [cycle, setCycle] = useState(0);
   const [answers, setAnswers] = useState(initialAnswers);
-  const [selectedMacro, setSelectedMacro] = useState<string | null | undefined>();
   const [incomeView, setIncomeView] = useState<'ranking' | 'timeline'>('ranking');
   const [detailTrail, setDetailTrail] = useState<Detail[]>([]);
   const viewport = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
     first: !!first, largest: !!largest && data.expenses.length > 1, costs: data.expenseRanking.length > 1,
     expenses: data.months.some(month => month.expense > 0), habit: !!habit, recurring: !!habit,
     'income-prompt': data.incomeRanking.length >= 2, 'income-answer': !!bestIncome, income: data.incomeTotal > 0, incomeMonths: !!bestIncome,
-    investment: !!data.investment, worth: hasWorth, summary: true,
+    investment: !!data.investment, worth: hasWorth, summary: true, goal: true,
   };
   const visible = chapters.filter(item => available[item.id]);
   const active = visible.find(item => item.id === chapter) ?? visible[0];
@@ -129,17 +131,25 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
     const root = document.documentElement;
     const previousColor = root.style.getPropertyValue('--wrapped-status-color');
     const color = getComputedStyle(shell.current).getPropertyValue('--we-paper').trim();
-    const meta = document.createElement('meta');
-    meta.name = 'theme-color';
-    meta.content = color;
-    document.head.prepend(meta);
+    const themes = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const previousThemes = themes.map(meta => meta.content);
+    const fallback = themes.length === 0 ? document.createElement('meta') : null;
+    if (fallback) {
+      fallback.name = 'theme-color';
+      fallback.content = color;
+      document.head.append(fallback);
+    }
+    // Update the original tags in place. The top of every reel uses the same
+    // color so the iOS status area also matches when it keeps the initial tint.
+    themes.forEach(meta => { meta.content = color; });
     root.style.setProperty('--wrapped-status-color', color);
     return () => {
-      meta.remove();
+      fallback?.remove();
+      themes.forEach((meta, i) => { meta.content = previousThemes[i]; });
       if (previousColor) root.style.setProperty('--wrapped-status-color', previousColor);
       else root.style.removeProperty('--wrapped-status-color');
     };
-  }, [active.theme]);
+  }, []);
 
   function syncChapter() {
     if (frame.current !== undefined) return;
@@ -223,20 +233,14 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
           <p className="we-lede">Di ogni 100 € di spesa, {Math.round(top.share * 100)} sono finiti qui. Il resto si è dovuto dividere le briciole.</p>
           {reaction('macro')}<p className="we-swipe">Scorri per aprire tutte le macroaree <span aria-hidden="true">↓</span></p></>;
       }
-      case 'macro': {
-        const macro = data.macroAreas.find(area => area.id === selectedMacro) ?? data.macroAreas[0];
-        return <><ChapterTitle label="Dove sono andate le uscite">Apriamo il <em>fascicolo.</em></ChapterTitle>
-          <p className="we-caption">Tocca una macroarea per vedere le sue categorie.</p>
-          <div className="we-macros" aria-label="Macroaree di spesa">{data.macroAreas.map((area, i) => <button key={area.id ?? ''} type="button"
-            style={{ '--share': `${area.share * 100}%`, '--i': i } as CSSProperties} aria-pressed={macro.id === area.id} onClick={() => setSelectedMacro(area.id)}>
+      case 'macro':
+        return <><ChapterTitle label="Dove sono andate le uscite">Il <em>quadro generale.</em></ChapterTitle>
+          <ul className="we-macros" role="list" aria-label="Quote di spesa per macroarea">{data.macroAreas.map((area, i) => <li key={area.id ?? ''}
+            style={{ '--share': `${area.share * 100}%`, '--i': i } as CSSProperties}>
             <span>{area.label}</span><strong>{Math.round(area.share * 100)}%</strong>
-          </button>)}</div>
-          <p className="we-detail-line"><strong>{macro.label}</strong><strong>{formatCurrency(macro.total)}</strong></p>
-          <RankList items={data.categories.filter(category => macro.categoryIds.includes(category.id)).map(category => ({
-            key: category.id, label: category.label, value: formatCurrency(category.total), open: () => openCategory(category),
-          }))} />
+          </li>)}</ul>
+          <p className="we-swipe">Scorri per la domanda sulle categorie <span aria-hidden="true">↓</span></p>
         </>;
-      }
       case 'category-prompt':
         return renderQuestion('category', 'Zoom sulle categorie', 'Dove hai speso di più?', 'Scegli d’istinto. La memoria ha un suo sistema contabile.');
       case 'category-answer': {
@@ -284,7 +288,7 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
       case 'habit': {
         if (!answers.habit) return <><ChapterTitle label="Una spesa che ritorna">Quante volte hai segnato «{habit.description}»?</ChapterTitle>
           <WrappedDial value={answers.guess} max={Math.max(30, Math.ceil(habit.count * 1.5 / 10) * 10)}
-            onChange={guess => setAnswers(previous => ({ ...previous, guess }))} /><p className="we-caption">Gira la ghiera per fare la tua stima.</p><button className="we-puck" type="button" onClick={revealHabit}>Scopri il numero</button></>;
+            onChange={guess => setAnswers(previous => ({ ...previous, guess }))} /><button className="we-puck we-primary-action" type="button" onClick={revealHabit}>Scopri il numero</button></>;
         const joke = /caff[eè]/i.test(habit.description) ? 'A questo punto il barista poteva ordinare al posto tuo.'
           : habit.months >= 5 ? 'A forza di ritrovarla, poteva entrare in agenda.' : 'Una comparsa con più di una scena.';
         return <div className="we-reveal" key="habit-reveal" aria-live="polite"><ChapterTitle label="La spesa che tornava">«{habit.description}»</ChapterTitle>
@@ -359,8 +363,11 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
             <p>Flusso netto del periodo{w.hasPlanned && ", compreso il programmato"} · {formatCurrency(w.saved, { sign: true })}</p>
             {w.hasPlanned && <p>La scheda, quando indica il programmato, comprende anche i movimenti previsti.</p>}
           </details>
-          <div className="we-summary-actions"><button className="we-puck" type="button" onClick={onGoal}>Imposta l’obiettivo {w.year + 1}</button>
-            <button className="we-puck" type="button" onClick={() => { setAnswers(initialAnswers); setSelectedMacro(undefined); setIncomeView('ranking'); setCycle(value => value + 1); go('cover', true); }}>Ricomincia</button></div></>;
+          {previousGoal !== undefined && <p className="we-lede">Nel Wrapped {w.year - 1} avevi scelto di mettere da parte <strong>{formatCurrency(previousGoal)} al mese</strong>.</p>}
+          <div className="we-summary-actions"><button className="we-puck" type="button" onClick={() => go('goal', true)}>Imposta l’obiettivo {w.year + 1}</button>
+            <button className="we-puck" type="button" onClick={() => { setAnswers(initialAnswers); setIncomeView('ranking'); setCycle(value => value + 1); go('cover', true); }}>Ricomincia</button></div></>;
+      case 'goal':
+        return <WrappedGoalScreen w={w} savedTarget={nextGoal} onClose={onClose} onSave={onSaveGoal} />;
     }
   }
   const detail = detailTrail[detailTrail.length - 1];

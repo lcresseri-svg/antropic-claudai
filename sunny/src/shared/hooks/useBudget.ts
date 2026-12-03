@@ -49,9 +49,9 @@ export function useBudget(user: User | null) {
     const map={...b[field]};if(n>0)map[id]=Math.round(n);else delete map[id];return {...b,[field]:map};
   });
   const reset=(b:BudgetState)=>({...b,categoryBudgets:{},incomeBudgets:{},investmentBudgets:{},suggestionAccepted:false});
-  const saveMonthlyBudget=useCallback(async(month:string,draft:MonthlyBudget,expectedRevision:number|null)=>{
+  const saveMonthlyBudget=useCallback(async(month:string,draft:MonthlyBudget,expectedRevision:number|null,archiveWrappedTarget=false)=>{
     if(!uid)throw new Error('Accedi per salvare il piano.');
-    return persist(db,uid,month,draft,expectedRevision);
+    return persist(db,uid,month,draft,expectedRevision,undefined,archiveWrappedTarget);
   },[uid]);
   return {
     budget,currentMonth,monthly,monthlyStatus:monthly?.status??'missing',monthlySource:monthly?.source,
