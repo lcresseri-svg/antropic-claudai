@@ -1,10 +1,11 @@
+import { wrappedChapter, wrappedChapters } from './wrapped-preview-navigation.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium,browserOptions} from './browser.mjs';
 const out=process.env.SUNNY_EVIDENCE||'/workspace/wrapped-macro-habits';
 await mkdir(out,{recursive:true});const results=[],errors=[];
 const cases=[...[320,390,1440].flatMap(width=>['light','dark'].map(theme=>({ui:3,width,theme,mode:'rich'}))),...['light','dark'].map(theme=>({ui:2,width:390,theme,mode:'rich'})),...['long','unbroken','deleted','sparse','planned','series'].flatMap(mode=>['light','dark'].map(theme=>({ui:3,width:320,theme,mode})))];
-const spendingShots={macroAreas:'macros',topCategory:'categories',largest:'largest',frequentExpense:'frequent'};
+const spendingShots={macro:'macros',category:'categories',largest:'largest',habit:'frequent',summary:'summary'};
 const browser=await chromium.launch(browserOptions);
 try{for(const scenario of cases.filter(s=>!process.env.SUNNY_MODES||process.env.SUNNY_MODES.split(',').includes(s.mode))){
  const {ui,width,theme,mode}=scenario,name=`ui${ui}-${theme}-${width}-${mode}`,page=await browser.newPage({viewport:{width,height:844}});
@@ -14,45 +15,28 @@ try{for(const scenario of cases.filter(s=>!process.env.SUNNY_MODES||process.env.
  await page.goto(`http://127.0.0.1:4177/ui-preview/index.html?ui=${ui}&theme=${theme}&wrappedSpending=${mode}`);await page.locator('#preview-writes').waitFor();
  await page.evaluate(()=>{history.pushState({},'','/wrapped/2026');dispatchEvent(new PopStateEvent('popstate'));});
  const shell=page.locator('.wrapped-shell');await shell.waitFor();
- const feed=shell.locator('[data-wrapped-feed]');
- const stories=feed.locator('[data-wrapped-story]');
- await stories.first().waitFor();
- const ids=await stories.evaluateAll(panels=>panels.map(panel=>panel.dataset.wrappedStory));
+ const ids=await wrappedChapters(page);
  for(const id of ids){
-  const story=feed.locator(`[data-wrapped-story="${id}"]`);
-  await story.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const story=await wrappedChapter(page,id);
+  if(id==='category'&&await shell.getByRole('button',{name:'Mostra la risposta',exact:true}).count()) await shell.getByRole('button',{name:'Mostra la risposta',exact:true}).click();
+  if(id==='habit') await shell.getByRole('button',{name:'Scopri il numero',exact:true}).click();
   assert.ok(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth),`${name} shell overflow`);
   assert.ok(await story.evaluate(el=>el.scrollWidth<=el.clientWidth),`${name} ${id} content overflow`);
-  if(spendingShots[id]){
-   const text=await story.textContent();
-   if(id==='macroAreas'){
-    assert.ok(text.includes('Senza macrocategoria')||text.includes('Un’altra area'));
-    if(mode==='planned')assert.ok(text.includes('programmato è compreso'));
-   }
-   if(id==='frequentExpense'){
-    assert.ok(text.includes('Solo spese già avvenute'));
-    assert.ok(text.includes(mode==='series'?'stessa serie':'stessa descrizione e categoria'));
-   }
-   if(mode==='rich'||id==='macroAreas'||id==='frequentExpense')await page.screenshot({path:`${out}/${name}-${spendingShots[id]}.png`,animations:'disabled'});
+  if(id==='macro') assert.ok((await story.textContent()).includes('Senza macrocategoria'));
+  if(id==='recurring'){
+   await story.locator('.we-ranks button').first().click();
+   assert.match(await page.locator('.we-sheet').textContent(),mode==='series'?/Stessa serie/:/Stessa descrizione e categoria/);
+   await page.getByRole('button',{name:'Chiudi dettaglio',exact:true}).click();
   }
+  if(spendingShots[id]) await page.screenshot({path:`${out}/${name}-${spendingShots[id]}.png`,animations:'disabled'});
  }
- const summary=feed.locator('[data-wrapped-summary]');
- await summary.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
- await summary.getByRole('heading',{name:'Tutto in una schermata',exact:true}).waitFor();
- const summaryText=await summary.textContent();
- assert.ok(summaryText.includes('Movimenti'));
- assert.equal(summaryText.includes('Le tue macro aree'),mode!=='deleted');
- assert.equal(summaryText.includes('La voce che torna più spesso'),mode!=='sparse');
- await page.screenshot({path:`${out}/${name}-summary.png`,animations:'disabled'});
-
+ const summary=await wrappedChapter(page,'summary');
+ assert.ok((await summary.textContent()).includes('Movimenti'));
  assert.equal(ids[0],'cover');assert.equal(new Set(ids).size,ids.length,`${name} unique stories`);
- assert.equal(ids.includes('macroAreas'),mode!=='deleted');
- assert.equal(ids.includes('frequentExpense'),mode!=='sparse');
- assert.ok(ids.includes('count'),`${name} includes movements alongside habits`);
- const expectedSpending=['expense',...(mode==='deleted'?[]:['macroAreas']),'topCategory','largest',...(mode==='sparse'?[]:['frequentExpense'])];
- const featured=ids[1]!=='expense'?ids[1]:null;
- const spendingIds=ids.filter(id=>expectedSpending.includes(id)&&id!==featured);
- assert.deepEqual(spendingIds,expectedSpending.filter(id=>id!==featured));
+ assert.equal(ids.includes('macro'),mode!=='deleted');
+ assert.equal(ids.includes('recurring'),mode!=='sparse');
+ const expectedSpending=[...(mode==='deleted'?[]:['macro']),'category','first','largest','costs','expenses',...(mode==='sparse'?[]:['habit','recurring'])];
+ assert.deepEqual(ids.filter(id=>expectedSpending.includes(id)),expectedSpending);
  await summary.getByRole('button',{name:/Imposta l.obiettivo/}).click();
  const before=await shell.textContent();await shell.getByRole('button',{name:'Aggiungi 50 euro',exact:true}).click();await shell.getByRole('button',{name:'Togli 50 euro',exact:true}).click();assert.equal(await shell.textContent(),before);
  await page.keyboard.press('Escape');await shell.waitFor({state:'detached'});assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('light')),theme==='light');

@@ -1,6 +1,7 @@
 import { chromium, browserOptions } from './browser.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { wrappedChapter, wrappedChapters } from './wrapped-preview-navigation.mjs';
 
 const output = process.env.SUNNY_EVIDENCE || '/workspace/ui3-wrapped';
 const widths = (process.env.SUNNY_WIDTHS || '390').split(',').map(Number);
@@ -26,10 +27,8 @@ async function collectPalette(shell) {
   });
 }
 
-async function capturePanel(page, shell, selector, filename, details) {
-  const panel = shell.locator(selector);
-  await panel.evaluate(element => element.scrollIntoView({ block: 'start' }));
-  await shell.locator(`${selector}[aria-current="true"]`).waitFor();
+async function capturePanel(page, id, filename, details) {
+  const panel = await wrappedChapter(page, id);
   const styles = await panel.evaluate(element => {
     const style = getComputedStyle(element);
     return { background: style.background, color: style.color, font: style.font, border: style.border, radius: style.borderRadius };
@@ -66,13 +65,12 @@ try {
         for (const [tone, ratio] of Object.entries(palette.contrast)) assert.ok(ratio >= 4.5, `${tone}: ${ratio}`);
       }
 
-      const ids = await feed.locator('[data-wrapped-story]').evaluateAll(panels => panels.map(panel => panel.dataset.wrappedStory));
+      const ids = await wrappedChapters(page);
       assert.equal(ids[0], 'cover');
       for (const [index, id] of ids.entries()) {
         const filename = `${width}-${theme}-${String(index).padStart(2, '0')}`;
-        await capturePanel(page, shell, `[data-wrapped-story="${id}"]`, filename, { width, theme, palette, step: index, id });
+        await capturePanel(page, id, filename, { width, theme, palette, step: index, id });
       }
-      await capturePanel(page, shell, '[data-wrapped-summary]', `${width}-${theme}-summary`, { width, theme, palette, step: 'summary' });
       assert.equal(await feed.evaluate(element => element.scrollWidth > element.clientWidth), false);
 
       await shell.getByRole('button', { name: /Imposta l.obiettivo 2027/ }).click();

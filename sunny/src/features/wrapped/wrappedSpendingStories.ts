@@ -49,7 +49,9 @@ export function buildWrappedMacroAreas(
 
 /** Exact recorded descriptions are counted, never inferred merchants or cadence.
  * Caller passes only realized transactions; future occurrences aren't habits. */
-export function buildWrappedFrequentExpense(realized:Transaction[],getCat:(id:string)=>CategoryDef):WrappedFrequentExpense|null{
+export function rankWrappedFrequentExpenses(
+  realized: Transaction[], getCat: (id: string) => CategoryDef, minimum: number,
+): Array<WrappedFrequentExpense & { key: string; transactionIds: string[] }> {
   const groups=new Map<string,{rows:Transaction[];dates:Set<string>;totalCents:number;source:'series'|'description'}>();
   for(const t of realized){
     if(t.type!=='expense'||t.projected||ownShare(t)<=0)continue;
@@ -60,15 +62,26 @@ export function buildWrappedFrequentExpense(realized:Transaction[],getCat:(id:st
     const group=groups.get(key)??{rows:[],dates:new Set<string>(),totalCents:0,source};
     group.rows.push(t);group.dates.add(t.date);group.totalCents+=Math.round(ownShare(t)*100);groups.set(key,group);
   }
-  const winner=[...groups.entries()].filter(([,g])=>g.rows.length>=3&&g.dates.size>=3)
-    .sort(([ak,a],[bk,b])=>b.rows.length-a.rows.length||b.totalCents-a.totalCents||ak.localeCompare(bk,'it'))[0]?.[1];
-  if(!winner)return null;
-  const latest=[...winner.rows].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))[0];
-  const category=getCat(latest.category);
-  return {
-    description:clean(latest.description)||category.label,
-    categoryLabel:category.label,categoryIcon:category.icon,
-    count:winner.rows.length,total:winner.totalCents/100,average:r2(winner.totalCents/100/winner.rows.length),
-    months:new Set(winner.rows.map(t=>t.date.slice(0,7))).size,source:winner.source,
-  };
+  return [...groups.entries()]
+    .filter(([, group]) => group.rows.length >= minimum && group.dates.size >= minimum)
+    .sort(([ak, a], [bk, b]) => b.rows.length - a.rows.length || b.totalCents - a.totalCents || ak.localeCompare(bk, 'it'))
+    .map(([key, group]) => {
+      const rows = [...group.rows].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+      const latest = rows[0];
+      const category = getCat(latest.category);
+      return {
+        key, description: clean(latest.description) || category.label,
+        categoryLabel: category.label, categoryIcon: category.icon,
+        count: rows.length, total: group.totalCents / 100, average: r2(group.totalCents / 100 / rows.length),
+        months: new Set(rows.map(row => row.date.slice(0, 7))).size, source: group.source,
+        transactionIds: rows.map(row => row.id),
+      };
+    });
+}
+
+export function buildWrappedFrequentExpense(realized: Transaction[], getCat: (id: string) => CategoryDef): WrappedFrequentExpense | null {
+  const first = rankWrappedFrequentExpenses(realized, getCat, 3)[0];
+  if (!first) return null;
+  const { key: _key, transactionIds: _ids, ...expense } = first;
+  return expense;
 }
