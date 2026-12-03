@@ -9,9 +9,9 @@ import { useUiNoticeBlock } from '../../shared/providers/UiVersionProvider';
 import { isAdminUser } from '../../shared/featureFlags';
 import { buildWealthHistory } from '../dashboard/wealthAnalytics';
 import { canOpenWrapped, isWrappedInSeason, wrappedPeriodEnd } from './wrappedWindow';
-import { buildYearWrapped } from './yearWrapped';
+import { buildYearWrapped, type WrappedStoryId, type YearWrapped } from './yearWrapped';
 import { buildWrappedJourney } from './wrappedJourney';
-import { buildWrappedQuiz } from './wrappedQuiz';
+import { buildWrappedQuiz, type WrappedQuizQuestion } from './wrappedQuiz';
 import { WrappedQuiz } from './WrappedQuiz';
 import { WrappedStoryBody } from './WrappedStories';
 import { WrappedSummary } from './WrappedSummary';
@@ -66,12 +66,12 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
 
   const journey = useMemo(() => buildWrappedJourney(w, enableInvestments), [w, enableInvestments]);
   const { steps } = journey;
-  const quizzes = useMemo(() => steps.map(id => buildWrappedQuiz(id, w)), [steps, w]);
-  const [position, setPosition] = useState(0);
+  const quizzes = useMemo(() => steps.map(id => id === 'cover' ? null : buildWrappedQuiz(id, w)), [steps, w]);
+  const [position, setPosition] = useState('cover');
   const [goalOpen, setGoalOpen] = useState(false);
   const [replayCount, setReplayCount] = useState(0);
   const hasData = steps.length > 0;
-  const summaryReached = hasData && position === steps.length;
+  const summaryReached = hasData && position === 'summary';
 
   const close = useCallback(() => navigate('/', { replace: true }), [navigate]);
   useScrollLock(allowed);
@@ -105,11 +105,11 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
     const feed = feedRef.current;
     if (!feed) return;
     const middle = feed.scrollTop + feed.clientHeight / 2;
-    let current = 0;
-    const panels = feed.children;
-    for (let i = 1; i < panels.length; i++) {
-      if ((panels[i] as HTMLElement).offsetTop > middle) break;
-      current = i;
+    let current = 'cover';
+    for (const child of feed.children) {
+      const panel = child as HTMLElement;
+      if (panel.offsetTop > middle) break;
+      current = panel.dataset.wrappedPanel ?? current;
     }
     setPosition(current);
   };
@@ -117,7 +117,7 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
   const replay = () => {
     feedRef.current?.focus({ preventScroll: true });
     feedRef.current?.scrollTo({ top: 0 });
-    setPosition(0);
+    setPosition('cover');
     // La nuova lettura riparte dalla carta condivisibile con importi nascosti.
     setReplayCount(count => count + 1);
   };
@@ -142,29 +142,25 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
             onSave={monthly => onSetSavingsTarget(`${year + 1}-01`, monthly)} />
         </div>
       ) : (
-        <div className="wrapped-feed-layout" data-wrapped-cover={position === 0 ? '' : undefined}>
+        <div className="wrapped-feed-layout" data-wrapped-cover={position === 'cover' ? '' : undefined}>
           <header className="wrapped-feed-header">
             <WrappedBrand />
             <CloseButton onClick={close} />
           </header>
           <div ref={feedRef} data-wrapped-feed tabIndex={0} role="region" aria-label="Capitoli del tuo anno"
             className="wrapped-feed" onScroll={onScroll}>
-            {steps.map((id, index) => {
-              const quiz = quizzes[index];
-              const story = <WrappedStoryBody id={id} w={w} />;
-              return (
-                <section key={id} data-wrapped-story={id} aria-current={position === index ? 'true' : undefined}
-                  className="wrapped-feed-panel">
-                  {id !== 'cover' && <span className="wrapped-chapter-art" aria-hidden="true" />}
-                  <div className="wrapped-feed-frame">
-                    {quiz ? <WrappedQuiz key={`${replayCount}-${quiz.correct}`} quiz={quiz}>{story}</WrappedQuiz> : story}
-                  </div>
-                  {id === 'cover' && <p className="wrapped-feed-hint">Scorri per continuare <span aria-hidden="true">↓</span></p>}
-                </section>
-              );
-            })}
-            <section data-wrapped-summary aria-current={summaryReached ? 'true' : undefined}
-              className="wrapped-feed-panel wrapped-feed-summary">
+            {steps.map((id, index) => id === 'cover' ? (
+              <section key={id} data-wrapped-panel={id} data-wrapped-chapter={id} data-wrapped-story={id}
+                aria-current={position === id ? 'true' : undefined} className="wrapped-feed-panel">
+                <div className="wrapped-feed-frame"><WrappedStoryBody id={id} w={w} /></div>
+                <p className="wrapped-feed-hint">Scorri per continuare <span aria-hidden="true">↓</span></p>
+              </section>
+            ) : (
+              <WrappedChapter key={`${year}-${id}-${replayCount}-${quizzes[index]?.correct ?? ''}`}
+                id={id} quiz={quizzes[index]} w={w} position={position} />
+            ))}
+            <section data-wrapped-summary data-wrapped-panel="summary" aria-current={summaryReached ? 'true' : undefined}
+              className="wrapped-feed-panel">
               <div className="mx-auto w-full max-w-[500px]">
                 <WrappedSummary key={replayCount} w={w} featured={journey.featured} enableInvestments={enableInvestments}
                   onGoal={() => setGoalOpen(true)} onReplay={replay} />
@@ -174,6 +170,52 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
         </div>
       )}
     </dialog>
+  );
+}
+
+function WrappedChapter({ id, quiz, w, position }: {
+  id: Exclude<WrappedStoryId, 'cover'>;
+  quiz: WrappedQuizQuestion | null;
+  w: YearWrapped;
+  position: string;
+}) {
+  const [choice, setChoice] = useState<string>();
+  const [checking, setChecking] = useState(false);
+  const questionId = `${id}-question`;
+
+  useEffect(() => {
+    if (!checking) return;
+    const timer = window.setTimeout(() => setChecking(false), 1200);
+    return () => window.clearTimeout(timer);
+  }, [checking]);
+
+  function choose(option: string) {
+    if (choice !== undefined) return;
+    setChoice(option);
+    setChecking(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  return (
+    <>
+      <section data-wrapped-panel={questionId} data-wrapped-chapter={id} data-wrapped-question={id}
+        aria-current={position === questionId ? 'true' : undefined} className="wrapped-feed-panel">
+        <span className="wrapped-chapter-art" aria-hidden="true" />
+        <div className="wrapped-feed-frame">
+          <WrappedQuiz id={id} quiz={quiz} choice={choice} checking={checking} onChoose={choose} />
+        </div>
+      </section>
+      <section data-wrapped-panel={id} data-wrapped-chapter={id} data-wrapped-story={id}
+        aria-current={position === id ? 'true' : undefined} className="wrapped-feed-panel">
+        <span className="wrapped-chapter-art" aria-hidden="true" />
+        <div className="wrapped-feed-frame">
+          {checking ? (
+            <p className="wrapped-answer-wait" role="status">Un attimo…</p>
+          ) : (
+            <div className="wrapped-answer"><WrappedStoryBody id={id} w={w} /></div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
 

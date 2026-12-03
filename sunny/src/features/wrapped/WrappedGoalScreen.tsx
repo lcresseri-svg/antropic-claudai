@@ -50,7 +50,7 @@ export function WrappedGoalScreen({ w, onSave, onSkip, onClose }: Props) {
         </h1>
         <p className="text-[14px] text-secondary leading-relaxed mt-3">
           {w.savedMonthlyAvg > 0
-            ? <>Nel {w.year} il flusso netto medio è di {formatEuroRound(w.savedMonthlyAvg)} al mese. Partiamo da lì.</>
+            ? <>Nei mesi conclusi il flusso netto medio è di {formatEuroRound(w.savedMonthlyAvg)}. Partiamo da lì.</>
             : <>Il flusso netto medio del {w.year} è pari o inferiore a zero. Puoi cominciare con un obiettivo piccolo.</>}
           {w.hasPlanned && ' La media include i movimenti in programma.'}
         </p>

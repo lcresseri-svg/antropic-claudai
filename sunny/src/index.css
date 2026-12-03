@@ -431,21 +431,25 @@ dialog.wrapped-shell {
 }
 
 .wrapped-feed-layout {
+  --wrapped-header-height: calc(52px + env(safe-area-inset-top));
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
 .wrapped-feed-header {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   max-width: 500px;
-  min-height: calc(52px + env(safe-area-inset-top));
+  min-height: var(--wrapped-header-height);
   margin-inline: auto;
   padding: env(safe-area-inset-top) 20px 0;
-  border-bottom: 1px solid rgba(var(--c-gold) / 0.18);
 }
 
 .wrapped-feed {
@@ -467,7 +471,7 @@ dialog.wrapped-shell {
   min-height: 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  padding-block: 18px max(16px, env(safe-area-inset-bottom));
+  padding-block: calc(var(--wrapped-header-height) + 10px) max(16px, env(safe-area-inset-bottom));
 }
 
 .wrapped-feed-frame {
@@ -476,8 +480,6 @@ dialog.wrapped-shell {
   margin: auto;
   padding-inline: 20px;
 }
-
-.wrapped-feed-summary { padding-top: 0; }
 
 @media print {
   @page { size: A4; margin: 14mm; }

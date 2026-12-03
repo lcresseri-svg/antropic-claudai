@@ -28,14 +28,16 @@ function pickHighlight(w: YearWrapped, eligible: Set<WrappedStoryId>): Highlight
   if (income && Math.abs(income.deltaPct) >= 0.15 && Math.abs(income.delta) >= 50) {
     candidates.push({ id: 'income', score: 62 + Math.min(20, Math.abs(income.deltaPct) * 30) });
   }
+  if (w.savingStreak >= 3) {
+    candidates.push({ id: 'streak', score: 50 + 4 * w.savingStreak });
+  }
+  if (w.investedMonths >= 3) {
+    candidates.push({ id: 'invested', score: 52 + 2.7 * w.investedMonths });
+  }
 
   // I totali del modello includono il programmato. Restano nel racconto, dove
   // hanno il loro contesto. In apertura usiamo solo dati già avvenuti.
   if (!w.hasPlanned) {
-    if (w.savingStreak >= 3) {
-      candidates.push({ id: 'streak', score: 50 + 4 * w.savingStreak });
-    }
-
     const topArea = w.macroAreas[0];
     const topCategory = w.categories[0];
     if (w.realizedCount >= 4 && w.macroAreas.length >= 2 && topArea.id !== null && topArea.categoryCount >= 2 && topArea.share >= 0.55) {
@@ -48,9 +50,6 @@ function pickHighlight(w: YearWrapped, eligible: Set<WrappedStoryId>): Highlight
     if (w.savingsRate !== null && w.savingsRate >= 0.25 && w.savingsRate <= 1
       && w.months.filter(m => m.income > 0).length >= 3) {
       candidates.push({ id: 'savingsRate', score: 44 + 24 * w.savingsRate });
-    }
-    if (w.investedMonths >= 3) {
-      candidates.push({ id: 'invested', score: 52 + 2.7 * w.investedMonths });
     }
 
     const netWorthChange = w.netWorthDeltaPct ?? 0;

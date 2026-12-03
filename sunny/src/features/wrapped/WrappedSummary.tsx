@@ -18,7 +18,7 @@ function buildCells(w: YearWrapped, enableInvestments: boolean): Cell[] {
     cells.push({ label: 'Investito', value: formatCurrency(w.investedTotal), tone: 'gold' });
   }
   if (w.netWorthEnd !== null) cells.push({ label: 'Patrimonio', value: formatCurrency(w.netWorthEnd) });
-  cells.push({ label: 'Media mensile', value: formatCurrency(w.expenseMonthlyAvg) });
+  if (w.closedMonths.length) cells.push({ label: 'Media mesi chiusi', value: formatCurrency(w.expenseMonthlyAvg) });
   cells.push({ label: 'Movimenti', value: new Intl.NumberFormat('it-IT').format(w.txCount) });
   if (w.peakMonth) cells.push({ label: 'Mese più caro', value: `${w.peakMonth.label} · ${formatEuroRound(w.peakMonth.expense)}` });
   if (w.lightestMonth && w.lightestMonth.key !== w.peakMonth?.key) {
@@ -51,6 +51,7 @@ interface Props {
 export function WrappedSummary({ w, onGoal, enableInvestments = true, featured, onReplay }: Props) {
   const head = w.categories.slice(0, WRAPPED_TOP_CATS);
   const last = w.months[w.months.length - 1];
+  const lastClosed = w.closedMonths[w.closedMonths.length - 1];
 
   return (
     <div className="px-5 pb-10 pt-6">
@@ -63,6 +64,9 @@ export function WrappedSummary({ w, onGoal, enableInvestments = true, featured, 
       <WrappedKeepsakeCard w={w} featured={featured} />
 
       <h2 className="text-[15px] font-semibold text-primary mt-7 mb-3">I dettagli dell’anno</h2>
+      {lastClosed && lastClosed.key !== last?.key && (
+        <p className="text-[12px] text-secondary mb-3">Statistiche mensili fino a {lastClosed.label.toLowerCase()}.</p>
+      )}
       <div className="grid grid-cols-2 gap-2">
         {buildCells(w, enableInvestments).map(c => (
           <div key={c.label} className="glass-card rounded-2xl p-[13px]">

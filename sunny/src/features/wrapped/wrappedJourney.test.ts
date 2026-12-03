@@ -136,14 +136,16 @@ describe('il racconto del Wrapped', () => {
     expect(journey.steps).toEqual(['cover', 'count']);
   });
 
-  it('mantiene una striscia che comprende il programmato nel racconto senza usarla come apertura', () => {
+  it('ferma la striscia di risparmio a novembre anche con entrate in programma a dicembre', () => {
     const w = build([
+      tx('2026-09-10', 'rent', 100),
       tx('2026-10-25', 'salary', 1000), tx('2026-11-25', 'salary', 1000),
       tx('2026-12-25', 'salary', 1000),
     ], { todayISO: '2026-12-20' });
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBeNull();
+    expect(w.savingStreak).toBe(2);
     expect(journey.steps.includes('streak')).toBe(true);
   });
 
