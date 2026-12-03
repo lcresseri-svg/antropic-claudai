@@ -65,7 +65,7 @@ function Story({ id, label, children, punch, note, planned }: {
   );
 }
 
-function MetricStrip({ metrics }: { metrics: [string, string][] }) {
+function MetricStrip({ metrics }: { metrics: readonly (readonly [string, string])[] }) {
   return (
     <dl className="wrapped-metric-strip">
       {metrics.map(([label, value]) => (
@@ -115,10 +115,10 @@ function CategoryRanks({ w }: { w: YearWrapped }) {
 }
 
 function MonthHistogram({ w }: { w: YearWrapped }) {
-  const max = Math.max(...w.months.map(month => month.expense), 1);
+  const max = Math.max(...w.closedMonths.map(month => month.expense), 1);
   return (
-    <ol className="wrapped-month-chart" aria-label="Uscite mese per mese">
-      {w.months.map(month => {
+    <ol className="wrapped-month-chart" aria-label="Uscite dei mesi conclusi">
+      {w.closedMonths.map(month => {
         const peak = month.key === w.peakMonth?.key;
         const light = month.key === w.lightestMonth?.key && !peak;
         const value = `${month.label}, ${formatCurrency(month.expense)}`;
@@ -138,8 +138,8 @@ function MonthHistogram({ w }: { w: YearWrapped }) {
 
 function InvestedGrid({ w }: { w: YearWrapped }) {
   return (
-    <ol className="wrapped-invest-grid" aria-label="Versamenti netti mese per mese">
-      {w.months.map(month => {
+    <ol className="wrapped-invest-grid" aria-label="Versamenti netti dei mesi conclusi">
+      {w.closedMonths.map(month => {
         const amount = `${month.label}, ${formatCurrency(month.invest)}`;
         return (
           <li key={month.key} title={amount} aria-label={amount}
@@ -171,7 +171,7 @@ function NetWorthChart({ values }: { values: number[] }) {
 }
 
 function StreakCalendar({ w }: { w: YearWrapped }) {
-  const start = w.months.length - w.savingStreak;
+  const start = w.closedMonths.length - w.savingStreak;
   return (
     <div className="wrapped-streak-calendar">
       <div className="wrapped-streak-lead">
@@ -179,7 +179,7 @@ function StreakCalendar({ w }: { w: YearWrapped }) {
         <span>mesi di fila</span>
       </div>
       <ol className="wrapped-streak-grid" aria-label="Serie di mesi con flusso netto positivo">
-        {w.months.map((month, index) => {
+        {w.closedMonths.map((month, index) => {
           const inStreak = index >= start;
           const negative = month.txCount > 0 && month.net < 0;
           const value = `${month.label}, ${inStreak ? 'nella serie, ' : ''}${formatCurrency(month.net)}`;
@@ -233,34 +233,25 @@ function comparisonPunch({ expensePct, savedPct }: WrappedVsPrev): string {
   return 'I valori a confronto sono in linea.';
 }
 
-export function WrappedStoryBody({ id, w, headline, durationLabel }: {
+export function WrappedStoryBody({ id, w }: {
   id: WrappedStoryId;
   w: YearWrapped;
-  headline?: string;
-  durationLabel?: string;
 }) {
+  const closedCount = w.closedMonths.length;
+
   switch (id) {
-    case 'cover': {
-      const planned = plannedNote(w);
+    case 'cover':
       return (
         <article className="wrapped-story wrapped-story--cover">
-          <div className="wrapped-cover-art">
-            <div className="wrapped-cover-arc" aria-hidden="true"><span /><span /><span /></div>
-            <h1 className="wrapped-cover-title">
-              <span className="wrapped-cover-label">Sunny Wrapped {w.year}</span>{' '}
-              <span className="wrapped-cover-year">Anche noi l’abbiamo fatto.</span>
-            </h1>
+          <div className="wrapped-cover-decoration" aria-hidden="true">
+            <div className="wrapped-cover-arc"><span /><span /><span /></div>
           </div>
-          <p className="wrapped-cover-headline">{headline ?? 'Un anno di scelte, spese e traguardi.'}</p>
-          <div className="wrapped-cover-meta">
-            <span>{monthCount(w.monthsCovered)}</span>
-            <span>{movementCount(w.txCount)}</span>
-            {durationLabel && <span>{durationLabel}</span>}
+          <div className="wrapped-cover-copy">
+            <p className="wrapped-cover-label">Sunny Wrapped {w.year}</p>
+            <h1 className="wrapped-cover-title">Anche noi l’abbiamo fatto.</h1>
           </div>
-          {planned && <p className="wrapped-story-note">{planned}</p>}
         </article>
       );
-    }
 
     case 'expense': {
       const peak = w.peakMonth;
@@ -275,7 +266,7 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
             <span className="wrapped-expense-rule" aria-hidden="true" />
           </div>
           <MetricStrip metrics={[
-            ['Media mensile', formatCurrency(w.expenseMonthlyAvg)],
+            ...(closedCount > 0 ? [['Media mesi chiusi', formatCurrency(w.expenseMonthlyAvg)] as const] : []),
             ['Periodo', monthCount(w.monthsCovered)],
           ]} />
         </Story>
@@ -288,12 +279,13 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
       const comparison = w.incomeComparison;
       const grew = comparison !== null && comparison.delta > 0;
       const growth = grew ? splitPercent(comparison.deltaPct, true).join('') : null;
+      const closedIncome = w.closedMonths.reduce((total, month) => total + month.income, 0);
       return (
         <Story id={id} planned={plannedOnly} label={plannedOnly ? 'Entrate in programma' : 'Entrate incassate'}
           punch={plannedOnly ? 'Queste somme sono previste e non ancora in tasca.'
             : grew ? 'Quest’anno sono entrati più soldi.' : undefined}
           note={<>
-            {formatCurrency(amount / w.monthsCovered)} al mese in media su {monthCount(w.monthsCovered)}.
+            {closedCount > 0 && !plannedOnly && <> {formatCurrency(closedIncome / closedCount)} al mese in media sui mesi conclusi.</>}
             {comparison && (comparison.delta === 0 ? ' Incassi in linea con lo stesso periodo dell’anno scorso.'
               : <> {formatCurrency(Math.abs(comparison.delta))}{grew ? ' in più' : ' in meno'} rispetto allo stesso periodo dell’anno scorso.</>)}
             {!plannedOnly && w.incomePlannedTotal > 0 && <> In programma ci sono anche {formatCurrency(w.incomePlannedTotal)} da incassare.</>}
@@ -382,16 +374,16 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
       const peak = w.peakMonth;
       const light = w.lightestMonth;
       if (!peak || !light) return null;
-      const punch = peak.expense === light.expense ? 'I mesi con uscite hanno lo stesso totale.'
-        : !w.hasPlanned && peak.expense >= 2 * light.expense
+      const punch = peak.expense === light.expense ? 'I mesi conclusi con uscite hanno lo stesso totale.'
+        : peak.expense >= 2 * light.expense
           ? 'Sul calendario, un mese come gli altri. Sul conto, un capitolo a parte.'
           : undefined;
       return (
         <Story id={id} label="Il mese più caro"
           punch={punch}
-          note={(peak.expense !== light.expense || w.hasPlanned) && <>
-            {peak.expense !== light.expense && <>Tra i mesi con uscite, il più leggero è {light.label.toLowerCase()}, con {formatCurrency(light.expense)}. </>}
-            {w.hasPlanned && 'Le cifre comprendono le uscite in programma.'}
+          note={<>
+            {peak.expense !== light.expense && <>Il più leggero è {light.label.toLowerCase()}, con {formatCurrency(light.expense)}. </>}
+            La classifica considera i mesi conclusi con uscite.
           </>}>
           <div className="wrapped-peak-lead">
             <h3 className="wrapped-story-name">{peak.label}</h3>
@@ -424,10 +416,11 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
     }
 
     case 'invested': {
-      const everyMonth = w.investedMonths === w.monthsCovered;
-      const punch = everyMonth && !w.hasPlanned && w.monthsCovered >= 3
-        ? 'Versamenti netti positivi ogni mese. Il colpo di scena era la regolarità.'
-        : everyMonth ? 'Versamenti netti positivi in tutti i mesi del periodo.' : undefined;
+      const everyMonth = closedCount > 0 && w.investedMonths === closedCount;
+      const punch = everyMonth && closedCount >= 3
+        ? 'Versamenti netti positivi in tutti i mesi conclusi. Il colpo di scena era la regolarità.'
+        : everyMonth ? 'Versamenti netti positivi in tutti i mesi conclusi.' : undefined;
+      const closedInvested = w.closedMonths.reduce((total, month) => total + month.invest, 0);
       return (
         <Story id={id} label="Investito nell’anno"
           punch={punch}
@@ -437,11 +430,11 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
           </>}>
           <div className="wrapped-invest-hero">
             <Big head={formatEuroRound(w.investedTotal)} size={94} tone="gold" />
-            <p className="wrapped-invest-cadence">
-              {formatEuroRound(w.investedTotal / w.monthsCovered)} al mese in media · {w.investedMonths} su {monthCount(w.monthsCovered)} con versamenti netti positivi
-            </p>
+            {closedCount > 0 && <p className="wrapped-invest-cadence">
+              {formatEuroRound(closedInvested / closedCount)} al mese in media · {w.investedMonths} su {monthCount(closedCount)} conclusi con versamenti netti positivi
+            </p>}
           </div>
-          <InvestedGrid w={w} />
+          {closedCount > 0 && <InvestedGrid w={w} />}
         </Story>
       );
     }
@@ -471,12 +464,12 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
     }
 
     case 'streak': {
-      const first = w.months[w.months.length - w.savingStreak];
+      const first = w.closedMonths[closedCount - w.savingStreak];
       if (!first) return null;
       return (
         <Story id={id} label="Mesi in attivo, di fila"
-          punch={`Da ${first.label.toLowerCase()}, il flusso netto mensile ${w.hasPlanned ? 'risulta' : 'è stato'} sempre positivo.`}
-          note={<>Su {monthCount(w.monthsCovered)} raccontati.{w.hasPlanned && ' Il mese finale comprende anche i movimenti in programma.'}</>}>
+          punch={`Da ${first.label.toLowerCase()}, tutti i mesi conclusi hanno avuto un flusso netto positivo.`}
+          note={`La serie conta i mesi chiusi, su ${monthCount(closedCount)}.`}>
           <StreakCalendar w={w} />
         </Story>
       );
@@ -539,8 +532,7 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
       return (
         <Story id={id} label={`${w.year} e ${w.year - 1}`} punch={comparisonPunch(comparison)}
           note={<>
-            {w.monthsCovered === 1 ? 'Lo stesso mese a confronto.' : `Gli stessi ${monthCount(w.monthsCovered)} a confronto.`}
-            {w.hasPlanned && ` Il ${w.year} comprende i movimenti in programma.`}
+            {closedCount === 1 ? 'Lo stesso mese concluso nei due anni.' : `Gli stessi ${monthCount(closedCount)} conclusi nei due anni.`}
             {(expensePct ?? 0) > 0 && income && income.delta > 0 && <>
               {' '}Nel confronto dedicato agli incassi, le entrate sono cresciute. {incomeComparisonPeriodText(income)}
             </>}

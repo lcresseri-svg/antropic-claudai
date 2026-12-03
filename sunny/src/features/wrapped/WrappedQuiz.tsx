@@ -1,43 +1,44 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { WrappedQuizQuestion } from './wrappedQuiz';
+import { useId } from 'react';
+import { WRAPPED_CHAPTER_OPENINGS, type WrappedQuizQuestion } from './wrappedQuiz';
+import type { WrappedStoryId } from './yearWrapped';
 import './wrappedQuiz.css';
 
-export function WrappedQuiz({ quiz, children }: { quiz: WrappedQuizQuestion; children: ReactNode }) {
+export function WrappedQuiz({ id, quiz, choice, checking, onChoose }: {
+  id: Exclude<WrappedStoryId, 'cover'>;
+  quiz: WrappedQuizQuestion | null;
+  choice: string | undefined;
+  checking: boolean;
+  onChoose: (choice: string) => void;
+}) {
   const titleId = useId();
-  const [response, setResponse] = useState<{ choice?: string }>();
-  const resultRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    if (response) resultRef.current?.focus({ preventScroll: true });
-  }, [response]);
-
-  if (response) {
-    const correct = response.choice === quiz.correct;
-    return (
-      <div className="wrapped-quiz-reveal">
-        <div ref={resultRef} tabIndex={-1} data-wrapped-quiz-result className="wrapped-quiz-result">
-          <span>{correct ? 'Esatto!' : 'La risposta era'}</span>
-          <strong>{quiz.correct}</strong>
-        </div>
-        {children}
-      </div>
-    );
-  }
+  const opening = WRAPPED_CHAPTER_OPENINGS[id];
+  const feedback = checking ? 'Un attimo…'
+    : choice === undefined ? ''
+    : choice === quiz?.correct ? 'Bravo, ti conosci bene.' : 'La memoria fa i suoi sconti.';
 
   return (
     <article className="wrapped-quiz" aria-labelledby={titleId}>
-      <p className="wrapped-quiz-kicker">Indovina il tuo anno</p>
-      <h2 id={titleId}>{quiz.question}</h2>
-      <div className="wrapped-quiz-choices">
-        {quiz.choices.map((choice, index) => (
-          <button type="button" className="wrapped-quiz-choice" key={choice} onClick={() => setResponse({ choice })}>
-            <span className="wrapped-quiz-letter" aria-hidden="true">{'ABC'[index]}</span>
-            <span>{choice}</span>
-          </button>
-        ))}
+      <p className="wrapped-quiz-narration">{opening.narration}</p>
+      <h2 id={titleId}>{quiz?.question ?? opening.question}</h2>
+      {quiz && (
+        <div className="wrapped-quiz-choices">
+          {quiz.choices.map((option, index) => (
+            <button type="button" className="wrapped-quiz-choice" key={option}
+              aria-pressed={option === choice} aria-disabled={choice !== undefined || undefined}
+              onClick={() => onChoose(option)}>
+              <span className="wrapped-quiz-letter" aria-hidden="true">{'ABC'[index]}</span>
+              <span>{option}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {quiz?.context && <p className="wrapped-quiz-context">{quiz.context}</p>}
+      <div className="wrapped-quiz-footer">
+        <p role="status" className="wrapped-quiz-feedback" data-checking={checking || undefined}>{feedback}</p>
+        <p className="wrapped-quiz-next">
+          {checking ? 'Rullo di tamburi' : 'Scorri per la risposta'} <span aria-hidden="true">{checking ? '…' : '↓'}</span>
+        </p>
       </div>
-      {quiz.context && <p className="wrapped-quiz-context">{quiz.context}</p>}
-      <button type="button" className="wrapped-quiz-skip" onClick={() => setResponse({})}>Mostra risposta</button>
     </article>
   );
 }

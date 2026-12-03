@@ -16,11 +16,11 @@
  *
  * Il prezzo di questa scelta è che una parte dei numeri è una previsione, non
  * un consuntivo. Il modello lo dichiara (`plannedCount`, `hasPlanned`) e la UI
- * lo scrive in copertina e nel riepilogo: un numero previsto spacciato per
- * fatto è l'unico modo di perdere la fiducia di chi legge.
+ * lo indica nelle storie e nel riepilogo. Primati, medie e confronti mensili
+ * si basano sui mesi conclusi e sui movimenti già avvenuti.
  *
  * REGOLA DELLE STORIE: una storia senza un dato valido non viene mostrata e le
- * barre in cima si adeguano (`stories`). È anche la risposta al caso "pochi
+ * schermate si adeguano (`stories`). È anche la risposta al caso "pochi
  * dati": con un mese di storia restano copertina, speso, categoria n.1 e
  * movimenti, senza bisogno di una versione ridotta a parte.
  *
@@ -145,6 +145,8 @@ export interface YearWrapped {
   investedShareOfIncome: number | null;
 
   months: WrappedMonth[];
+  /** Mesi di calendario già terminati, con i soli movimenti avvenuti. */
+  closedMonths: WrappedMonth[];
   peakMonth: WrappedMonth | null;
   lightestMonth: WrappedMonth | null;
   /** Mesi consecutivi chiusi in positivo, contati dall'ultimo all'indietro. */
@@ -298,19 +300,20 @@ function buildLargest(
 }
 
 /**
- * Confronto con l'anno prima SUGLI STESSI MESI: a dicembre è dodici contro
- * dodici, lanciato a marzo dall'admin è tre contro tre. Confrontare un anno
+ * Confronto con l'anno prima sugli stessi mesi conclusi: a dicembre è undici
+ * contro undici. Confrontare un anno
  * intero con un pezzo d'anno è il modo più facile di mentire con numeri veri.
  */
-function buildVsPrev(input: YearWrappedInput, monthsCovered: number, expense: number, saved: number): WrappedVsPrev | null {
+function buildVsPrev(input: YearWrappedInput, closedMonthCount: number, expense: number, saved: number): WrappedVsPrev | null {
+  if (!closedMonthCount) return null;
   const prevYear = input.year - 1;
   const start = `${prevYear}-01-01`;
-  const end = `${prevYear}-${pad(monthsCovered)}-31`;
-  const prevTx = input.transactions.filter(t => !t.projected && t.date >= start && t.date <= end);
+  const end = `${prevYear}-${pad(closedMonthCount)}-${pad(daysInMonth(prevYear, closedMonthCount))}`;
+  const { realized: prevTx } = collect(input, start, end);
   if (prevTx.length === 0) return null;
 
   let prevExpense = 0, prevSaved = 0;
-  for (let m = 1; m <= monthsCovered; m++) {
+  for (let m = 1; m <= closedMonthCount; m++) {
     const s = monthStats(prevTx, `${prevYear}-${pad(m)}`);
     prevExpense += s.expense;
     prevSaved += s.savings;
@@ -372,19 +375,23 @@ export function buildYearWrapped(input: YearWrappedInput): YearWrapped {
   const all = [...realized, ...planned];
 
   const months = buildMonths(all, year, monthsCovered);
+  const closedMonthCount = todayISO > periodEndISO ? monthsCovered : monthsCovered - 1;
+  const closedMonths = buildMonths(realized, year, closedMonthCount);
   const incomeTotal = r2(months.reduce((s, m) => s + m.income, 0));
   const expenseTotal = r2(months.reduce((s, m) => s + m.expense, 0));
   const investedTotal = r2(months.reduce((s, m) => s + m.invest, 0));
   const saved = r2(months.reduce((s, m) => s + m.net, 0));
 
-  const withExpense = months.filter(m => m.expense > 0);
+  const closedExpense = r2(closedMonths.reduce((s, m) => s + m.expense, 0));
+  const closedSaved = r2(closedMonths.reduce((s, m) => s + m.net, 0));
+  const withExpense = closedMonths.filter(m => m.expense > 0);
   const peakMonth = withExpense.length ? withExpense.reduce((a, b) => (b.expense > a.expense ? b : a)) : null;
   const lightestMonth = withExpense.length ? withExpense.reduce((a, b) => (b.expense < a.expense ? b : a)) : null;
 
-  const withData = months.filter(m => m.txCount > 0);
+  const withData = closedMonths.filter(m => m.txCount > 0);
   let savingStreak = 0;
-  for (let i = months.length - 1; i >= 0; i--) {
-    if (months[i].txCount === 0 || months[i].net <= 0) break;
+  for (let i = closedMonths.length - 1; i >= 0; i--) {
+    if (closedMonths[i].txCount === 0 || closedMonths[i].net <= 0) break;
     savingStreak++;
   }
 
@@ -403,7 +410,7 @@ export function buildYearWrapped(input: YearWrappedInput): YearWrapped {
   const netWorthDeltaPct = netWorthStart !== null && netWorthEnd !== null ? pct(netWorthEnd, netWorthStart) : null;
 
   const txCount = all.length;
-  const savedMonthlyAvg = monthsCovered > 0 ? r2(saved / monthsCovered) : 0;
+  const savedMonthlyAvg = closedMonthCount > 0 ? r2(closedSaved / closedMonthCount) : 0;
 
   const wrapped: YearWrapped = {
     year, periodEndISO, monthsCovered, daysCovered,
@@ -417,14 +424,14 @@ export function buildYearWrapped(input: YearWrappedInput): YearWrapped {
     incomePlannedTotal: r2(planned.filter(t=>t.type==='income').reduce((sum,t)=>sum+t.amount,0)),
     incomeComparison: buildIncomeComparison(input,realized,periodEndISO),
     expenseTotal,
-    expenseMonthlyAvg: monthsCovered > 0 ? r2(expenseTotal / monthsCovered) : 0,
+    expenseMonthlyAvg: closedMonthCount > 0 ? r2(closedExpense / closedMonthCount) : 0,
     saved, savedMonthlyAvg,
     savingsRate: incomeTotal > 0 ? saved / incomeTotal : null,
     investedTotal,
-    investedMonths: months.filter(m => m.invest > 0).length,
+    investedMonths: closedMonths.filter(m => m.invest > 0).length,
     investedShareOfIncome: incomeTotal > 0 ? investedTotal / incomeTotal : null,
 
-    months, peakMonth, lightestMonth, savingStreak,
+    months, closedMonths, peakMonth, lightestMonth, savingStreak,
     categories, otherCategories,
 
     netWorthStart, netWorthEnd, netWorthDelta, netWorthDeltaPct,
@@ -433,7 +440,7 @@ export function buildYearWrapped(input: YearWrappedInput): YearWrapped {
     macroAreas: buildWrappedMacroAreas(categories, getCat, input.macroCategories),
     frequentExpense: buildWrappedFrequentExpense(realized, getCat),
     largest: buildLargest(realized, planned, getCat, getAcc),
-    vsPrevYear: buildVsPrev(input, monthsCovered, expenseTotal, saved),
+    vsPrevYear: buildVsPrev(input, closedMonthCount, closedExpense, closedSaved),
     goal: buildGoal(savedMonthlyAvg),
 
     stories: [],

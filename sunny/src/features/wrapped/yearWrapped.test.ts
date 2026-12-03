@@ -132,6 +132,7 @@ describe('storie', () => {
       transactions.push(...spese(`2025-${String(m).padStart(2, '0')}`, 3, 150));
     }
     const w = build({
+      todayISO: '2027-01-01',
       transactions,
       netWorth: [
         { date: '2026-01-01', total: 10000 },
@@ -162,6 +163,24 @@ describe('mesi, categorie, movimento più grande', () => {
     expect(w.lightestMonth?.expense).toBe(200);
     expect(w.months[0].expense).toBe(0);           // gennaio esiste ma è vuoto
     expect(w.months[0].initial).toBe('G');
+  });
+
+  it('tiene dicembre aperto nei totali e lo esclude dalle statistiche dei mesi chiusi', () => {
+    const w = build({
+      todayISO: '2026-12-31',
+      transactions: [
+        tx({ date: '2026-10-10', amount: 200 }),
+        tx({ date: '2026-11-10', amount: 350 }),
+        tx({ date: '2026-12-10', amount: 2000 }),
+      ],
+      projected: [tx({ date: '2026-11-20', amount: 1000, projected: true })],
+    });
+    expect(w.expenseTotal).toBe(3550);
+    expect(w.months).toHaveLength(12);
+    expect(w.closedMonths).toHaveLength(11);
+    expect(w.peakMonth?.label).toBe('Novembre');
+    expect(w.lightestMonth?.label).toBe('Ottobre');
+    expect(w.expenseMonthlyAvg).toBe(50);
   });
 
   it('ordina le categorie e collassa la coda in "altre"', () => {
@@ -211,13 +230,14 @@ describe('striscia di mesi in risparmio', () => {
       transactions.push(tx({ date: `${ym}-10`, amount: m === 3 || m === 4 ? 1500 : 400 }));
     }
     const w = build({ transactions });
-    expect(w.savingStreak).toBe(8);   // maggio → dicembre
+    expect(w.savingStreak).toBe(7);   // maggio → novembre
     expect(w.months[2].net).toBeLessThan(0);
     expect(w.stories).toContain('streak');
   });
 
   it('una striscia di un mese solo non è una striscia', () => {
     const w = build({
+      todayISO: '2027-01-01',
       transactions: [
         tx({ date: '2026-10-05', type: 'income', category: 'stipendio', amount: 100 }),
         tx({ date: '2026-11-10', amount: 500 }),
@@ -234,11 +254,11 @@ describe('confronto con l\'anno prima', () => {
     const prev: Transaction[] = [];
     for (let m = 1; m <= 12; m++) prev.push(...spese(`2025-${String(m).padStart(2, '0')}`, 1, 100));
     const w = build({
-      todayISO: '2026-03-15',                     // admin a marzo: tre mesi contro tre
-      transactions: [...prev, ...spese('2026-01', 1, 50), ...spese('2026-02', 1, 50), ...spese('2026-03', 1, 50)],
+      todayISO: '2026-03-15',                     // admin a marzo: due mesi chiusi contro due
+      transactions: [...prev, ...spese('2026-01', 1, 50), ...spese('2026-02', 1, 50), ...spese('2026-03', 1, 500)],
     });
     expect(w.monthsCovered).toBe(3);
-    expect(w.vsPrevYear?.prevExpense).toBe(300);  // non 1200
+    expect(w.vsPrevYear?.prevExpense).toBe(200);
     expect(w.vsPrevYear?.expensePct).toBeCloseTo(-0.5, 6);
   });
 
