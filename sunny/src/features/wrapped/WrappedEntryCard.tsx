@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR } from '../../../../functions/src/domain/wrappedRelease';
+import { WRAPPED_2026_LAUNCH_ENABLED, WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR } from '../../../../functions/src/domain/wrappedRelease';
 import { Transaction } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
 import { ArcLogo } from '../../shared/components/ArcLogo';
@@ -24,7 +24,8 @@ export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Pr
     const refresh = () => setNow(new Date());
     const interval = window.setInterval(refresh, 30_000);
     const untilLaunch = WRAPPED_LAUNCH_AT - Date.now();
-    const launchTimer = untilLaunch > 0 && untilLaunch <= 2_147_483_647 ? window.setTimeout(refresh, untilLaunch) : undefined;
+    const launchTimer = WRAPPED_2026_LAUNCH_ENABLED && untilLaunch > 0 && untilLaunch <= 2_147_483_647
+      ? window.setTimeout(refresh, untilLaunch) : undefined;
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
