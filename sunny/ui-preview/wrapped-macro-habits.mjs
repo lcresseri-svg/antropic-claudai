@@ -18,8 +18,7 @@ try{for(const scenario of cases.filter(s=>!process.env.SUNNY_MODES||process.env.
  const ids=await wrappedChapters(page);
  for(const id of ids){
   const story=await wrappedChapter(page,id);
-  if(id==='category'&&await shell.getByRole('button',{name:'Mostra la risposta',exact:true}).count()) await shell.getByRole('button',{name:'Mostra la risposta',exact:true}).click();
-  if(id==='habit') await shell.getByRole('button',{name:'Scopri il numero',exact:true}).click();
+  if(id==='habit') await story.getByRole('button',{name:'Scopri il numero',exact:true}).click();
   assert.ok(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth),`${name} shell overflow`);
   assert.ok(await story.evaluate(el=>el.scrollWidth<=el.clientWidth),`${name} ${id} content overflow`);
   if(id==='macro') assert.ok((await story.textContent()).includes('Senza macrocategoria'));

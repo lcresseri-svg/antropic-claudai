@@ -176,6 +176,13 @@ html:not(.light) .ui-v2 {
   }
 }
 
+/* Keep the regular app below the translucent iOS status bar in standalone mode.
+   Wrapped paints its own edge-to-edge surface from the top-layer dialog. */
+@media (display-mode: standalone) {
+  #root > :is(.app-shell, .ui-v2) { padding-top: env(safe-area-inset-top); }
+  dialog.wrapped-shell:not(:has(.we-shell)) { padding-top: env(safe-area-inset-top); }
+}
+
 @layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none;

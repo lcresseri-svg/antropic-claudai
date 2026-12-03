@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium, browserOptions } from './browser.mjs';
+import { wrappedChapter, wrappedChapters } from './wrapped-preview-navigation.mjs';
 
 const browser = await chromium.launch(browserOptions);
 const preview = 'http://127.0.0.1:4177/ui-preview/index.html';
@@ -15,13 +16,6 @@ async function openWrapped(params, options = {}) {
   return page;
 }
 
-async function go(page, name, chapter) {
-  await page.getByRole('button', { name: 'Capitoli', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Capitoli di Sunny Wrapped' }).getByRole('button', { name, exact: true }).click();
-  const panel = page.locator(`[data-wrapped-panel="${chapter}"]`);
-  await panel.waitFor();
-  return panel;
-}
 
 try {
   const page = await openWrapped('theme=dark&wrappedSpending=rich');
@@ -29,9 +23,23 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const shell = page.locator('dialog.wrapped-shell');
   assert.doesNotMatch(await shell.locator('.we-header').innerText(), /\d+\s*\/\s*\d+/);
-  assert.equal(await shell.locator('[data-wrapped-panel="cover"]').evaluate(node => getComputedStyle(node).animationName), 'we-enter');
-  await shell.getByRole('button', { name: 'Inizia', exact: true }).click();
-  const macros = shell.locator('[data-wrapped-panel="macro"]');
+  assert.equal(await shell.locator('[data-wrapped-panel="cover"]').evaluate(node => getComputedStyle(node.querySelector('.we-scene')).animationName), 'we-enter');
+  assert.equal(await shell.locator('.we-progress, .we-footer').count(), 0);
+  assert.equal(await shell.getByRole('button', { name: 'Capitoli', exact: true }).count(), 0);
+  const feed = shell.getByRole('region', { name: 'Retrospettiva scorrevole' });
+  assert.equal(await feed.evaluate(node => getComputedStyle(node).scrollSnapType), 'y mandatory');
+  await feed.hover();
+  await page.mouse.wheel(0, 670);
+  const macroPrompt = shell.locator('[data-wrapped-panel="macro-prompt"][aria-current="true"]');
+  await macroPrompt.waitFor();
+  assert.doesNotMatch(await macroPrompt.innerText(), /[%€]/);
+  await macroPrompt.getByRole('button', { name: /Casa e quotidianità/ }).click();
+  const macroAnswer = shell.locator('[data-wrapped-panel="macro-answer"][aria-current="true"]');
+  await macroAnswer.waitFor();
+  assert.match(await macroAnswer.innerText(), /%/);
+  assert.equal(await macroAnswer.getByRole('listitem').count(), 0);
+  await feed.press('ArrowDown');
+  const macros = shell.locator('[data-wrapped-panel="macro"][aria-current="true"]');
   await macros.getByRole('button', { name: /^01 Casa / }).click();
   await page.getByRole('dialog', { name: 'Casa', exact: true }).getByRole('button', { name: /Affitto/ }).first().click();
   await page.getByRole('dialog', { name: 'Affitto', exact: true }).getByRole('heading', { name: 'Affitto' }).waitFor();
@@ -40,38 +48,40 @@ try {
   await page.keyboard.press('Escape');
   assert.ok(await macros.isVisible());
 
-  const category = await go(page, 'Categorie più costose', 'category');
-  await category.getByRole('button', { name: 'Casa', exact: true }).click();
-  await category.getByRole('heading', { name: 'Casa', exact: true }).waitFor();
+  const categoryPrompt = await wrappedChapter(page, 'category-prompt');
+  await categoryPrompt.getByRole('button', { name: 'Casa', exact: true }).click();
+  const categoryAnswer = shell.locator('[data-wrapped-panel="category-answer"][aria-current="true"]');
+  await categoryAnswer.getByRole('heading', { name: 'Casa', exact: true }).waitFor();
+  assert.match(await categoryAnswer.innerText(), /Ci hai preso/);
+  const category = await wrappedChapter(page, 'category');
   assert.equal(await category.getByRole('listitem').count(), 5);
-  assert.equal(await category.getByText('Ci hai preso.', { exact: true }).count(), 1);
 
-  const first = await go(page, 'Prima spesa', 'first');
-  await shell.locator('.we-primary').click();
+  const first = await wrappedChapter(page, 'first');
+  await first.getByRole('button', { name: /Gira lo scontrino/ }).click();
   assert.equal(await first.locator('.we-flip').getAttribute('data-turned'), 'true');
   await first.getByRole('heading', { name: 'Affitto', exact: true }).waitFor();
-  const largest = await go(page, 'Spesa più costosa', 'largest');
+  const largest = await wrappedChapter(page, 'largest');
   await largest.getByRole('heading', { name: 'Quel viaggio speciale' }).waitFor();
 
-  const costs = await go(page, 'Spese più costose', 'costs');
+  const costs = await wrappedChapter(page, 'costs');
   assert.equal(await costs.locator('.we-receipt').count(), 5);
   for (let i = 0; i < 4; i++) await costs.getByRole('button', { name: 'Scontrino successivo', exact: true }).click();
   assert.ok(await costs.getByRole('button', { name: 'Scontrino successivo', exact: true }).isDisabled());
   await costs.getByRole('button', { name: /Apri scontrino in posizione 5/ }).click();
   await page.getByRole('button', { name: 'Chiudi dettaglio', exact: true }).click();
 
-  const habit = await go(page, 'Una spesa che ritorna', 'habit');
+  const habit = await wrappedChapter(page, 'habit');
   const dial = habit.getByRole('slider', { name: 'Stima il numero di volte' });
   await dial.press('ArrowRight');
   assert.equal(await dial.getAttribute('aria-valuetext'), '11 volte');
   await shell.getByRole('button', { name: 'Scopri il numero', exact: true }).click();
   await habit.getByText('48 volte.', { exact: true }).waitFor();
-  const recurring = await go(page, 'Spese più ricorrenti', 'recurring');
+  const recurring = await wrappedChapter(page, 'recurring');
   await recurring.getByRole('button', { name: /Caffè e pranzo/ }).click();
   await page.getByRole('dialog', { name: 'Caffè e pranzo' }).getByText(/48 volte/).waitFor();
   await page.getByRole('button', { name: 'Chiudi dettaglio', exact: true }).click();
 
-  const income = await go(page, 'Mesi con più entrate', 'incomeMonths');
+  const income = await wrappedChapter(page, 'incomeMonths');
   assert.equal(await income.getByRole('listitem').count(), 5);
   await income.getByRole('button', { name: 'Mese per mese', exact: true }).click();
   assert.equal(await income.getByRole('button', { name: 'Dicembre', exact: true }).count(), 0);
@@ -80,16 +90,16 @@ try {
   await income.getByRole('button', { name: 'Vedi le entrate di novembre' }).click();
   await page.getByRole('dialog', { name: 'Entrate di novembre' }).getByRole('button', { name: /Stipendio/ }).waitFor();
   await page.getByRole('button', { name: 'Chiudi dettaglio', exact: true }).click();
-  await (await go(page, 'Investimenti', 'investment')).getByText('Versati', { exact: true }).waitFor();
+  await (await wrappedChapter(page, 'investment')).getByText('Versati', { exact: true }).waitFor();
 
-  const summary = await go(page, 'Riepilogo', 'summary');
+  const summary = await wrappedChapter(page, 'summary');
   const card = summary.getByRole('figure', { name: 'Anteprima dell’immagine' });
   assert.doesNotMatch(await card.innerText(), /€/);
   await summary.getByRole('checkbox', { name: 'Includi gli importi nell’immagine' }).check();
   assert.match(await card.innerText(), /€/);
   await shell.getByRole('button', { name: 'Ricomincia', exact: true }).click();
-  await shell.locator('[data-wrapped-panel="cover"]').waitFor();
-  const replay = await go(page, 'Riepilogo', 'summary');
+  await shell.locator('[data-wrapped-panel="cover"][aria-current="true"]').waitFor();
+  const replay = await wrappedChapter(page, 'summary');
   assert.doesNotMatch(await card.innerText(), /€/);
   await replay.getByRole('button', { name: 'Imposta l’obiettivo 2027', exact: true }).click();
   await shell.getByRole('button', { name: 'Imposta obiettivo', exact: true }).click();
@@ -103,15 +113,20 @@ try {
   const mobile = await openWrapped('theme=light&noInvest&wrappedSpending=unbroken', {
     viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
   });
-  await mobile.getByRole('button', { name: 'Capitoli', exact: true }).click();
-  const menu = mobile.getByRole('dialog', { name: 'Capitoli di Sunny Wrapped' });
-  assert.equal(await menu.getByRole('button', { name: 'Investimenti', exact: true }).count(), 0);
-  await menu.getByRole('button', { name: 'Macroaree', exact: true }).click();
-  const mobileMacro = mobile.locator('[data-wrapped-panel="macro"]');
-  assert.equal(await mobileMacro.evaluate(node => getComputedStyle(node).animationName), 'none');
+  const touch = await mobile.context().newCDPSession(mobile);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 148, y: 465 }] });
+  for (const y of [435, 395, 350, 305, 255, 205, 155, 106]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 148, y }] });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await mobile.locator('[data-wrapped-panel="macro-prompt"][aria-current="true"]').waitFor();
+  assert.equal(await mobile.locator('meta[name="theme-color"]').first().getAttribute('content'), '#f7eed8');
+  assert.ok(!(await wrappedChapters(mobile)).includes('investment'));
+  const mobileMacro = await wrappedChapter(mobile, 'macro');
+  assert.equal(await mobileMacro.evaluate(node => getComputedStyle(node.querySelector('.we-scene')).animationName), 'none');
   assert.ok(await mobile.locator('.we-viewport').evaluate(node => node.scrollWidth <= node.clientWidth));
-  const footer = await mobile.locator('.we-primary').boundingBox();
-  assert.ok(footer && footer.y >= 0 && footer.y + footer.height <= 568);
+  const close = await mobile.getByRole('button', { name: 'Chiudi Wrapped' }).boundingBox();
+  assert.ok(close && close.y >= 0 && close.y + close.height <= 568);
   await mobile.close();
   console.log('PASS Wrapped: macro → movimento, quiz, scontrini, ghiera, entrate, investimenti, replay, obiettivo e formato 320 px.');
 } finally {
