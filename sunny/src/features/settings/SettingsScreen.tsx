@@ -538,7 +538,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
                 )}
                 {isAdmin && (
                   <Row icon="✦" color="#E6B95C" label={`Sunny Wrapped ${currentYear} (admin)`}
-                    sub="Il racconto dell'anno, anche fuori dal 20–31 dicembre"
+                    sub="Anteprima della retrospettiva annuale"
                     onClick={() => navigate(`/wrapped/${currentYear}`)} />
                 )}
                 {isFeatureEnabled('wealth_v2', user) && (

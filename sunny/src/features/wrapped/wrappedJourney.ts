@@ -26,8 +26,6 @@ const CHAPTER_READING_SECONDS = {
 } satisfies Record<WrappedStoryId, number>;
 const CHAPTER_ORDER = Object.keys(CHAPTER_READING_SECONDS) as WrappedStoryId[];
 const FALLBACK_HEADLINE = 'Il tuo anno, attraverso i numeri';
-const percent = new Intl.NumberFormat('it-IT', { style: 'percent' });
-const number = new Intl.NumberFormat('it-IT');
 
 interface Highlight {
   id: WrappedStoryId;
@@ -43,12 +41,12 @@ function pickHighlight(w: YearWrapped, eligible: Set<WrappedStoryId>): Highlight
   const frequent = w.frequentExpense;
   if (frequent && (frequent.months >= 2 || frequent.count >= 5)) {
     candidates.push({ id: 'frequentExpense', score: 56 + 2 * frequent.months + Math.min(frequent.count, 20),
-      headline: `«${frequent.description}» è tornata ${number.format(frequent.count)} volte` });
+      headline: `«${frequent.description}». Quante volte sarà tornata?` });
   }
   const income = w.incomeComparison;
   if (income && Math.abs(income.deltaPct) >= 0.15 && Math.abs(income.delta) >= 50) {
     candidates.push({ id: 'income', score: 62 + Math.min(20, Math.abs(income.deltaPct) * 30),
-      headline: `Entrate incassate in ${income.delta > 0 ? 'crescita' : 'calo'} del ${percent.format(Math.abs(income.deltaPct))}` });
+      headline: 'I tuoi incassi hanno cambiato ritmo. Di quanto?' });
   }
 
   // I totali del modello includono il programmato. Restano nel racconto, dove
@@ -56,34 +54,34 @@ function pickHighlight(w: YearWrapped, eligible: Set<WrappedStoryId>): Highlight
   if (!w.hasPlanned) {
     if (w.savingStreak >= 3) {
       candidates.push({ id: 'streak', score: 50 + 4 * w.savingStreak,
-        headline: `${w.savingStreak} mesi di fila con un flusso netto positivo` });
+        headline: 'Una serie di mesi in positivo. Quanto è durata?' });
     }
 
     const topArea = w.macroAreas[0];
     const topCategory = w.categories[0];
     if (w.realizedCount >= 4 && w.macroAreas.length >= 2 && topArea.id !== null && topArea.categoryCount >= 2 && topArea.share >= 0.55) {
       candidates.push({ id: 'macroAreas', score: 50 + 30 * topArea.share,
-        headline: `${topArea.label} vale il ${percent.format(topArea.share)} delle uscite` });
+        headline: `«${topArea.label}» guida le uscite. Quanto pesa sul totale?` });
     }
     if (w.realizedCount >= 4 && w.categories.length >= 2 && topCategory.share >= 0.55) {
       candidates.push({ id: 'topCategory', score: 46 + 30 * topCategory.share,
-        headline: `${topCategory.label} vale il ${percent.format(topCategory.share)} delle uscite` });
+        headline: 'Una categoria guida le uscite. Riesci a indovinare quale?' });
     }
 
     if (w.savingsRate !== null && w.savingsRate >= 0.25 && w.savingsRate <= 1
       && w.months.filter(m => m.income > 0).length >= 3) {
       candidates.push({ id: 'savingsRate', score: 44 + 24 * w.savingsRate,
-        headline: `Il tuo flusso netto vale il ${percent.format(w.savingsRate)} delle entrate` });
+        headline: 'Quanto vale il tuo flusso netto per ogni 100 € di entrate?' });
     }
     if (w.investedMonths >= 3) {
       candidates.push({ id: 'invested', score: 52 + 2.7 * w.investedMonths,
-        headline: `Hai investito in ${w.investedMonths} mesi` });
+        headline: 'Gli investimenti hanno avuto il loro ritmo. Quanto sei stato costante?' });
     }
 
     const netWorthChange = w.netWorthDeltaPct ?? 0;
     if (w.netWorthSeries.length >= 3 && Math.abs(netWorthChange) >= 0.1 && Math.abs(w.netWorthDelta ?? 0) >= 50) {
       candidates.push({ id: 'netWorth', score: 56 + Math.min(20, Math.abs(netWorthChange) * 32),
-        headline: `Patrimonio netto in ${netWorthChange > 0 ? 'crescita' : 'calo'} del ${percent.format(Math.abs(netWorthChange))}` });
+        headline: 'Il tuo patrimonio ha cambiato quota. Di quanto?' });
     }
   }
 

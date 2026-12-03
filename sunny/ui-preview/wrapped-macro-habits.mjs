@@ -21,6 +21,8 @@ try{for(const scenario of cases.filter(s=>!process.env.SUNNY_MODES||process.env.
  for(const id of ids){
   const story=feed.locator(`[data-wrapped-story="${id}"]`);
   await story.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const reveal=story.getByRole('button',{name:'Mostra risposta',exact:true});
+  if(await reveal.count())await reveal.click();
   assert.ok(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth),`${name} shell overflow`);
   assert.ok(await story.evaluate(el=>el.scrollWidth<=el.clientWidth),`${name} ${id} content overflow`);
   if(spendingShots[id]){

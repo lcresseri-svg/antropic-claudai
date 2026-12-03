@@ -247,8 +247,8 @@ export function WrappedStoryBody({ id, w, headline, durationLabel }: {
           <div className="wrapped-cover-art">
             <div className="wrapped-cover-arc" aria-hidden="true"><span /><span /><span /></div>
             <h1 className="wrapped-cover-title">
-              <span className="wrapped-cover-label">Il tuo anno</span>{' '}
-              <span className="wrapped-cover-year">{w.year}</span>
+              <span className="wrapped-cover-label">Sunny Wrapped {w.year}</span>{' '}
+              <span className="wrapped-cover-year">Anche noi l’abbiamo fatto.</span>
             </h1>
           </div>
           <p className="wrapped-cover-headline">{headline ?? 'Un anno di scelte, spese e traguardi.'}</p>

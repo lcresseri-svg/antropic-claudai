@@ -143,7 +143,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
             investmentByCategory={tx.investmentByCategory}
             accountBalances={tx.accountBalances}
             trend={tx.trend} transactions={tx.transactions}
-            projected={editing.projected} userId={user.uid}
+            userId={user.uid}
             portfolio={portfolio}
             savingsTarget={budget.budget.savingsTarget}
             onSeeInsights={() => navigate('/insights')}

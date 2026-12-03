@@ -17,6 +17,7 @@ import { BottomNav } from '../src/shared/components/BottomNav';
 import { AppHeader } from '../src/app/AppHeader';
 import { useUiRouteFocus } from '../src/shared/hooks/useUiRouteFocus';
 import { AppRoutes } from '../src/app/AppRoutes';
+import { WrappedEntryCard } from '../src/features/wrapped/WrappedEntryCard';
 import { TransactionModal } from '../src/features/transactions/TransactionModal';
 import { RefundSheet } from '../src/features/transactions/RefundSheet';
 import { MultiRefundSheet } from '../src/features/transactions/MultiRefundSheet';
@@ -123,6 +124,8 @@ function PreviewShell({uid,onSwitch}:{uid:string;onSwitch:(uid:string)=>void}) {
     {uiVersion==='3.0'?<AdaptiveNav onAdd={openAdd} onImport={()=>setImportOpen(true)} aiEnabled={settings.aiEnabled} showCommitments isSettings={isSettings}/>:<SideNav onAdd={openAdd} onImport={()=>setImportOpen(true)} aiEnabled={settings.aiEnabled} transactions={rows} showCommitments/>}
     <div className={`app-content flex-1 min-w-0 flex flex-col h-full overflow-hidden ${uiVersion==='2.0'?'md:ml-[220px]':''}`}>
       <AppHeader brand="Ciao, Luca" monthLine={monthContext()} loading={false} isSettings={isSettings} settingsOpen={menu} onToggleSettings={setMenu} onImport={()=>setImportOpen(true)} aiEnabled={settings.aiEnabled} showCommitments/>
+      {!route.pathname.startsWith('/wrapped/') && <WrappedEntryCard key={uid} userId={uid} transactions={tx.transactions}
+        projected={editor.projected} onOpen={year=>navigate(`/wrapped/${year}`)} />}
       <div id="app-scroll" className="flex-1 overflow-y-auto overscroll-contain"><main data-preview-route={route.pathname+route.search} id="page-content" tabIndex={-1} className="app-main max-w-2xl mx-auto md:max-w-none px-4 md:px-8 pt-4 md:pt-2 pb-24 md:pb-2">
         <AppRoutes {...({user:userFor(uid),brand:'Ciao, Luca',tx,budget,editing:editor,applePayPayments:query.has('manyPriorities')?[{id:'pending-1',schemaVersion:1,eventId:'test',source:'apple_pay',status:'pending',amount:20,currency:'EUR',date:new Date().toISOString().slice(0,10),merchant:'Negozio test',description:'Acquisto da confermare',cardKey:'test',cardLabel:'Carta test',receivedAt:0}]:[],applePayLoading:false,applePayError:null,onReviewApplePay(){},onIgnoreApplePay:async()=>{},onLogOut:()=>onSwitch(''),onDeleteAccount:async()=>{},onImport(){setImportOpen(true);}} as any)}/>
         <div style={{marginTop:40,padding:16,border:'1px dashed var(--border)',fontSize:12}} aria-label="Controlli anteprima locale">
