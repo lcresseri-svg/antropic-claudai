@@ -16,7 +16,7 @@
  *
  * Modulo puro: il chiamante fornisce l’istante o la data contabile.
  */
-import { WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR, WRAPPED_OPEN_DAY } from '../../../../functions/src/domain/wrappedRelease';
+import { WRAPPED_2026_LAUNCH_ENABLED, WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR, WRAPPED_OPEN_DAY } from '../../../../functions/src/domain/wrappedRelease';
 import { todayRomeISO } from '../../shared/romeDate';
 
 export { WRAPPED_OPEN_DAY };
@@ -38,7 +38,7 @@ export function wrappedSeasonYear(now: Date): number | null {
   if (!Number.isFinite(now.getTime())) return null;
   const [y, m, d] = todayRomeISO(now).split('-').map(Number);
   if (m !== WRAPPED_MONTH) return null;
-  if (y === WRAPPED_LAUNCH_YEAR) return now.getTime() >= WRAPPED_LAUNCH_AT ? y : null;
+  if (y === WRAPPED_LAUNCH_YEAR) return WRAPPED_2026_LAUNCH_ENABLED && now.getTime() >= WRAPPED_LAUNCH_AT ? y : null;
   if (d < WRAPPED_OPEN_DAY || d > WRAPPED_LAST_DAY) return null;
   return y;
 }

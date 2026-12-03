@@ -31,21 +31,17 @@ try {
   await navigate(page, '/transactions');
   assert.equal(await launch.count(), 0);
   await page.clock.runFor(1999);
-  await launch.getByText('È pronto il tuo Wrapped', { exact: true }).waitFor();
-  assert.equal(await launch.evaluate(el => el.nextElementSibling?.id), 'app-scroll');
-  await launch.getByRole('button', { name: 'Guarda il tuo 2026' }).click();
-  const dialog = page.locator('dialog.wrapped-shell[open]');
-  await dialog.getByRole('heading', { name: /Anche noi l’abbiamo fatto/ }).waitFor();
-  assert.equal(await dialog.locator('[data-wrapped-story="cover"][aria-current="true"]').count(), 1);
-  await dialog.getByRole('button', { name: 'Chiudi', exact: true }).click();
+  assert.equal(await launch.count(), 0);
+  await navigate(page, '/wrapped/2026?notif=1');
+  await page.waitForURL('**/');
+  assert.equal(await page.locator('dialog.wrapped-shell[open]').count(), 0);
   await page.close();
 
-  const empty = await open('ui=2&empty', new Date('2026-12-03T13:00:00Z'));
-  await empty.getByRole('button', { name: 'Guarda il tuo 2026' }).click();
-  await empty.getByRole('heading', { name: 'Anche noi l’abbiamo fatto.', exact: true }).waitFor();
-  await empty.getByText('Registra qualche movimento per vedere il tuo 2026 in Sunny.', { exact: true }).waitFor();
-  await empty.close();
-  console.log('PASS: blocco prima delle 14:00, banner all’orario senza ricarica, copertina e accesso con storico vuoto.');
+  const later = await open('ui=2&wrappedSpending=rich', new Date('2027-12-21T13:00:00Z'));
+  await later.getByRole('button', { name: 'Guarda il tuo 2027' }).click();
+  await later.getByRole('heading', { name: 'Anche noi l’abbiamo fatto.', exact: true }).waitFor();
+  await later.close();
+  console.log('PASS: edizione 2026 sospesa alle 14:00, banner assente, link diretto chiuso e finestre successive attive.');
 } finally {
   await browser.close();
 }
