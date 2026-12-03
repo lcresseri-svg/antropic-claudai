@@ -1,3 +1,4 @@
+import { wrappedChapter, wrappedChapters } from './wrapped-preview-navigation.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium,browserOptions} from './browser.mjs';
@@ -16,27 +17,21 @@ for(const scenario of cases){
  await page.locator('#preview-writes').waitFor();
  await page.evaluate(()=>{history.pushState({},'','/wrapped/2026');dispatchEvent(new PopStateEvent('popstate'));});
  const shell=page.locator('.wrapped-shell');await shell.waitFor();
- const feed=shell.locator('[data-wrapped-feed]');
- const story=feed.locator('[data-wrapped-story="income"]');
- await story.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
- const positive=['growth','growthPlanned','large'].includes(mode);
- await story.getByRole('heading',{name:mode==='planned'?'Entrate in programma':'Entrate incassate',exact:true}).waitFor();
- assert.equal((await story.getByText('Quest’anno sono entrati più soldi.',{exact:true}).count())>0,positive);
+ const ids=await wrappedChapters(page);
  const comparable=!['planned','partial','noHistory'].includes(mode);
- assert.equal((await story.getByRole('group',{name:'Entrate incassate nello stesso periodo'}).count())>0,comparable);
- const incomeTotal=await story.locator('.wrapped-income-hero').textContent();
- assert.ok(incomeTotal.includes(euro.format(receivedOrPlanned[mode])),`${name} exact income total`);
- if(mode==='planned')await story.getByText('Queste somme sono previste e non ancora in tasca.',{exact:true}).waitFor();
- if(mode==='growthPlanned')assert.ok((await story.textContent()).includes(`In programma ci sono anche ${euro.format(4_000)} da incassare.`));
- assert.ok(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth),'no shell overflow');
- assert.ok(await story.evaluate(el=>el.scrollWidth<=el.clientWidth),'income story fits content width');
- await page.screenshot({path:`${out}/${name}-income.png`,animations:'disabled'});
-
- const summary=feed.locator('[data-wrapped-summary]');
- await summary.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
- await summary.getByRole('heading',{name:'Tutto in una schermata',exact:true}).waitFor();
- assert.equal((await summary.getByText('Una buona notizia',{exact:true}).count())>0,positive);
- if(positive)await page.screenshot({path:`${out}/${name}-summary.png`,animations:'disabled'});
+ assert.equal(ids.includes('income'),mode!=='planned');
+ if(mode!=='planned'){
+  const story=await wrappedChapter(page,'income');
+  const incomeTotal=await story.locator('.we-amount').textContent();
+  assert.ok(incomeTotal.includes(euro.format(receivedOrPlanned[mode])),`${name} exact received income total`);
+  assert.equal((await story.getByText('Confronto dei soli incassi',{exact:false}).count())>0,comparable);
+  assert.ok(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth),'no shell overflow');
+  assert.ok(await story.evaluate(el=>el.scrollWidth<=el.clientWidth),'income story fits content width');
+  await page.screenshot({path:`${out}/${name}-income.png`,animations:'disabled'});
+ }
+ const summary=await wrappedChapter(page,'summary');
+ await summary.getByRole('heading',{name:'Il tuo anno in breve.',exact:true}).waitFor();
+ if(['planned','growthPlanned'].includes(mode)) assert.match(await summary.textContent(),/programmato/i);
  await summary.getByRole('button',{name:/Imposta l.obiettivo/}).click();
  await shell.getByRole('button',{name:'Aggiungi 50 euro',exact:true}).click();await shell.getByRole('button',{name:'Togli 50 euro',exact:true}).click();
  await shell.getByRole('button',{name:'Chiudi',exact:true}).click();await shell.waitFor({state:'detached'});

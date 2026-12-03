@@ -39,7 +39,7 @@ try {
 
   const later = await open('ui=2&wrappedSpending=rich', new Date('2027-12-21T13:00:00Z'));
   await later.getByRole('button', { name: 'Guarda il tuo 2027' }).click();
-  await later.getByRole('heading', { name: 'Anche noi l’abbiamo fatto.', exact: true }).waitFor();
+  await later.locator('[data-wrapped-panel="cover"]').waitFor();
   await later.close();
   console.log('PASS: edizione 2026 sospesa alle 14:00, banner assente, link diretto chiuso e finestre successive attive.');
 } finally {

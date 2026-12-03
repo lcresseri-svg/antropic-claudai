@@ -249,7 +249,7 @@ function buildMonths(txs: Transaction[], year: number, monthsCovered: number): W
   return out;
 }
 
-function buildCategories(txs: Transaction[], getCat: YearWrappedInput['getCat'], expenseTotal: number): WrappedCategory[] {
+export function buildWrappedCategories(txs: Transaction[], getCat: YearWrappedInput['getCat'], expenseTotal: number): WrappedCategory[] {
   const totals = new Map<string, number>();
   for (const t of txs) {
     if (t.type !== 'expense') continue;
@@ -395,7 +395,7 @@ export function buildYearWrapped(input: YearWrappedInput): YearWrapped {
     savingStreak++;
   }
 
-  const categories = buildCategories(all, getCat, expenseTotal);
+  const categories = buildWrappedCategories(all, getCat, expenseTotal);
   const head = categories.slice(0, WRAPPED_TOP_CATS);
   const tail = categories.slice(WRAPPED_TOP_CATS);
   const otherCategories = {
