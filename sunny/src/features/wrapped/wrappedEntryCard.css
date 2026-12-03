@@ -13,8 +13,8 @@
   flex: 1;
   min-width: 0;
   align-items: center;
-  gap: 11px;
-  padding: 11px 6px 11px 12px;
+  gap: 8px;
+  padding: 11px 4px 11px 10px;
   color: inherit;
   text-align: left;
   border-radius: 18px;
@@ -31,11 +31,11 @@
 }
 
 .wrapped-entry-copy { flex: 1; min-width: 0; }
-.wrapped-entry-copy strong { display: block; font-size: 17px; line-height: 1.18; }
+.wrapped-entry-copy strong { display: block; font-size: 16px; line-height: 1.18; }
 .wrapped-entry-kicker {
   display: block;
   margin-bottom: 3px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 750;
   letter-spacing: .12em;
   text-transform: uppercase;
