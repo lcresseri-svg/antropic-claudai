@@ -4,12 +4,15 @@ import type { User } from 'firebase/auth';
 import { Transaction } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
 import { useScrollLock } from '../../shared/useScrollLock';
+import { todayRomeISO } from '../../shared/romeDate';
 import { useUiNoticeBlock } from '../../shared/providers/UiVersionProvider';
 import { isAdminUser } from '../../shared/featureFlags';
 import { buildWealthHistory } from '../dashboard/wealthAnalytics';
 import { canOpenWrapped, isWrappedInSeason, wrappedPeriodEnd } from './wrappedWindow';
 import { buildYearWrapped } from './yearWrapped';
 import { buildWrappedJourney } from './wrappedJourney';
+import { buildWrappedQuiz } from './wrappedQuiz';
+import { WrappedQuiz } from './WrappedQuiz';
 import { WrappedStoryBody } from './WrappedStories';
 import { WrappedSummary } from './WrappedSummary';
 import { WrappedGoalScreen, CloseButton } from './WrappedGoalScreen';
@@ -30,9 +33,10 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
   const { getCat, getAcc, accounts, categories, macroCategories, enableInvestments } = useSettings();
 
   const year = Number(yearParam);
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayISO = todayRomeISO(now);
   const admin = isAdminUser(user);
-  const allowed = canOpenWrapped(year, todayISO, { admin });
+  const allowed = canOpenWrapped(year, now, { admin });
   useUiNoticeBlock(allowed);
 
   // `buildWealthHistory` scarta di proposito le righe `projected` (sono di sola
@@ -62,6 +66,7 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
 
   const journey = useMemo(() => buildWrappedJourney(w, enableInvestments), [w, enableInvestments]);
   const { steps } = journey;
+  const quizzes = useMemo(() => steps.map(({ id }) => buildWrappedQuiz(id, w)), [steps, w]);
   const [position, setPosition] = useState(0);
   const [goalOpen, setGoalOpen] = useState(false);
   const [replayCount, setReplayCount] = useState(0);
@@ -91,7 +96,7 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
 
   // Il riepilogo è già nel DOM per lo scroll. Conta come visto solo quando
   // l’utente lo raggiunge nella finestra annuale.
-  const inSeason = isWrappedInSeason(todayISO);
+  const inSeason = isWrappedInSeason(now);
   useEffect(() => {
     if (allowed && summaryReached && inSeason) markWrappedSeen(user.uid, year);
   }, [allowed, summaryReached, inSeason, user.uid, year]);
@@ -125,7 +130,7 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
       {!hasData ? (
         <div className="h-full flex flex-col items-center justify-center px-8 text-center">
           <p className="label-caps text-gold">Sunny Wrapped {w.year}</p>
-          <h1 className="text-[19px] font-semibold text-primary mt-3 leading-snug">Il tuo anno prende forma qui.</h1>
+          <h1 className="text-[28px] font-semibold text-primary mt-3 leading-snug">Anche noi l’abbiamo fatto.</h1>
           <p className="text-[14px] text-secondary mt-2 leading-relaxed">Registra qualche movimento per vedere il tuo {w.year} in Sunny.</p>
           <button type="button" onClick={close} className="cta-gold-fill rounded-2xl px-6 py-3 text-[14px] font-semibold mt-7">
             Torna alla home
@@ -144,15 +149,20 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
           </header>
           <div ref={feedRef} data-wrapped-feed tabIndex={0} role="region" aria-label="Capitoli del tuo anno"
             className="wrapped-feed" onScroll={onScroll}>
-            {steps.map(({ id }, index) => (
-              <section key={id} data-wrapped-story={id} aria-current={position === index ? 'true' : undefined}
-                className={`wrapped-feed-panel ${index === 0 ? 'wrapped-glow-top' : 'wrapped-glow-bottom'}`}>
-                <div className="wrapped-feed-frame">
-                  <WrappedStoryBody id={id} w={w} headline={journey.headline} durationLabel={journey.durationLabel} />
-                </div>
-                {index === 0 && <p className="wrapped-feed-hint">Scorri per continuare <span aria-hidden="true">↓</span></p>}
-              </section>
-            ))}
+            {steps.map(({ id }, index) => {
+              const quiz = quizzes[index];
+              const story = <WrappedStoryBody id={id} w={w} headline={journey.headline} durationLabel={journey.durationLabel} />;
+              return (
+                <section key={id} data-wrapped-story={id} aria-current={position === index ? 'true' : undefined}
+                  className={`wrapped-feed-panel ${index === 0 ? 'wrapped-glow-top' : 'wrapped-glow-bottom'}`}>
+                  <span className="wrapped-chapter-art" aria-hidden="true" />
+                  <div className="wrapped-feed-frame">
+                    {quiz ? <WrappedQuiz key={`${replayCount}-${quiz.correct}`} quiz={quiz}>{story}</WrappedQuiz> : story}
+                  </div>
+                  {index === 0 && <p className="wrapped-feed-hint">Scorri per continuare <span aria-hidden="true">↓</span></p>}
+                </section>
+              );
+            })}
             <section data-wrapped-summary aria-current={summaryReached ? 'true' : undefined}
               className="wrapped-feed-panel wrapped-feed-summary">
               <div className="mx-auto w-full max-w-[500px]">

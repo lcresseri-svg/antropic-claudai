@@ -10,6 +10,7 @@ import {
   resolveCreditCardTransactions, withCreditCardCashEffects,
 } from './domain/creditCards';
 import { refundAdjustedOwnShare, withExpenseRefundStatistics, RefundStatisticsTransaction } from './domain/refundStatistics';
+import { WRAPPED_LAUNCH_YEAR, WRAPPED_PUSH_SCHEDULE, WRAPPED_TIME_ZONE, wrappedPushYear } from './domain/wrappedRelease';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REMINDERS & PUSH NOTIFICATIONS
@@ -381,44 +382,44 @@ export const sendEncouragingInsight = onSchedule(
   }
 );
 
-// Sunny Wrapped — 20 dicembre, 9:00 Europe/Rome. Una push all'anno.
-//
-// Il racconto dell'anno si apre da solo quel giorno (WRAPPED_OPEN_DAY lato
-// client): questa è solo la spinta che dice che c'è. L'anno non è scritto qui
-// dentro — si legge dalla data del giorno in cui la funzione gira — quindi il
-// 2027 arriva senza che nessuno tocchi niente.
-//
-// Riusa la preferenza 'monthly' (i riepiloghi) invece di introdurne una nuova:
-// è la stessa famiglia di notifiche, e una preferenza in più andrebbe
-// validata nelle rules, esposta in Impostazioni e spiegata all'utente — per
-// una notifica all'anno.
+// Annual recap push. It follows the existing recap preference and keeps
+// financial details off the lock screen.
 export const sendYearWrapped = onSchedule(
-  { schedule: '0 9 20 12 *', timeZone: 'Europe/Rome', region: 'europe-west1' },
-  async () => {
-    const year = Number(todayRomeISO().slice(0, 4));
+  {
+    schedule: WRAPPED_PUSH_SCHEDULE, timeZone: WRAPPED_TIME_ZONE, region: 'europe-west1',
+    timeoutSeconds: 540, retryCount: 2, minBackoffSeconds: 60,
+  },
+  async event => {
+    const year = wrappedPushYear(new Date(event.scheduleTime));
+    if (year === null) return;
     const users = await usersWithReminder('monthly');
-    for (const userId of users) {
-      const snap = await db.collection(`users/${userId}/transactions`)
-        .where('date', '>=', `${year}-01-01`)
-        .where('date', '<=', `${year}-12-31`)
-        .get();
+    let failed = 0;
+    for (let i = 0; i < users.length; i += 15) {
+      const results = await Promise.allSettled(users.slice(i, i + 15).map(async userId => {
+        if (year !== WRAPPED_LAUNCH_YEAR) {
+          const activity = await db.collection(`users/${userId}/transactions`)
+            .where('date', '>=', `${year}-01-01`).where('date', '<=', `${year}-12-31`).limit(20).get();
+          if (activity.size < 20) return;
+        }
 
-      // Sotto una manciata di movimenti il Wrapped non si propone nemmeno in
-      // app (WRAPPED_MIN_TX in features/wrapped/yearWrapped.ts): mandare la
-      // push sarebbe un invito a una schermata che non ha niente da dire.
-      if (snap.size < 20) continue;
+        const delivery = db.doc(`users/${userId}/wrappedDeliveries/${year}`);
+        try {
+          await delivery.create({ scheduledAt: event.scheduleTime });
+        } catch (error) {
+          if ((error as { code?: number }).code === 6) return; // ALREADY_EXISTS
+          throw error;
+        }
 
-      // "registrati" è esattamente ciò che questo conteggio misura: i documenti
-      // dell'anno. In app il totale può essere di poco più alto, perché lì
-      // entrano anche le occorrenze proiettate delle serie ricorrenti.
-      await sendToUser(
-        userId,
-        `Il tuo ${year} è pronto ✦`,
-        `${snap.size} movimenti registrati, dodici mesi e qualche decisione discutibile. Due minuti.`,
-        'monthly',
-        'wrapped',
-        `wrapped/${year}`,
-      );
+        try {
+          await sendToUser(userId, 'È pronto il tuo Wrapped ✦', 'Il tuo anno in Sunny ti aspetta. Tocca per aprirlo.',
+            'monthly', `wrapped-${year}`, `wrapped/${year}`);
+        } catch (error) {
+          await delivery.delete();
+          throw error;
+        }
+      }));
+      failed += results.filter(result => result.status === 'rejected').length;
     }
+    if (failed > 0) throw new Error(`Wrapped ${year}: ${failed} notifiche da riprovare.`);
   }
 );

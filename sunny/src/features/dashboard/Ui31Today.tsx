@@ -9,12 +9,11 @@ import { calculateMonthlyPlan, usePlanCalendar } from '../budget/useMonthlyPlan'
 import { monthKeyOf, prevMonthKey } from '../budget/monthlyBudget';
 import { TodayMonthSummary, TodayPriorities } from './Ui31TodaySummary';
 import { RecentMovementsCard } from './RecentMovementsCard';
-import { WrappedEntryCard } from '../wrapped/WrappedEntryCard';
 import { Ui31SpendingComposition } from '../budget/Ui31MonthCharts';
 import './ui31-today.css';
 interface Props {
   balanceKnown?:boolean;
-  transactionsLoading?:boolean;transactionsError?:string|null;rawTransactions?:Transaction[];user?:User;userId?:string;greeting?:string;transactions:Transaction[];projected?:Transaction[];liquidity:number;
+  transactionsLoading?:boolean;transactionsError?:string|null;rawTransactions?:Transaction[];user?:User;greeting?:string;transactions:Transaction[];liquidity:number;
   priority?:ReactNode;additionalPriorities?:ReactNode;additionalPriorityCount?:number;
   onEditTransaction?:(transaction:Transaction)=>void;onImportCSV:()=>void;
 }
@@ -28,7 +27,6 @@ export function Ui31Today(p:Props) {
   </div>;
   return <div className="ui31-today">
     <header className="ui31-today-heading"><div><h1>Oggi</h1><p>{now.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p></div><Link to={`/budget?view=overview&month=${month}`}>Il tuo mese <span aria-hidden="true">›</span></Link></header>
-    {p.userId&&<div data-liquid-preserve style={{display:'contents'}}><WrappedEntryCard transactions={p.transactions} projected={p.projected??[]} userId={p.userId} onOpen={year=>navigate(`/wrapped/${year}`)}/></div>}
     {!hasAccounts?<section className="ui31-month-summary"><p className="ui31-metric-label">Da dove vuoi partire?</p><h2>Aggiungi il tuo primo conto</h2><p>Il saldo sarà quello che dichiari tu. Puoi anche partire dai movimenti di un file CSV.</p><Link className="ui31-primary-link" to="/settings?section=accounts">Aggiungi un conto <span aria-hidden="true">›</span></Link><button onClick={p.onImportCSV}>Importa CSV</button></section>:
       <TodayMonthSummary view={view} plan={plan} enabled={settings.enableBudget} loading={settings.enableBudget&&!!p.user&&store.loading} error={settings.enableBudget&&p.user?store.error:null} onRetry={store.retry} fromCache={!!p.user&&store.fromCache}/>}
     <TodayPriorities first={p.priority} additional={p.additionalPriorities} additionalCount={p.additionalPriorityCount}/>

@@ -47,6 +47,24 @@ try {
   await feed.press('PageDown');
   await visibleChapter(feed, ids[1]);
 
+  const habit = feed.locator('[data-wrapped-story="frequentExpense"]');
+  await habit.getByRole('heading', { name: /Quante volte/ }).waitFor({ timeout: 3000 });
+  assert.equal(await habit.getByText('480,00 €', { exact: false }).count(), 0);
+  await habit.getByRole('button', { name: '38 volte', exact: true }).click();
+  assert.match(await habit.locator('[data-wrapped-quiz-result]').innerText(), /48 volte/);
+  assert.equal(await habit.locator('.wrapped-ticket').count(), 1);
+
+  const category = feed.locator('[data-wrapped-story="topCategory"]');
+  await category.evaluate(node => node.scrollIntoView({ block: 'start' }));
+  await category.getByRole('heading', { name: 'Dove hai speso di più?', exact: true }).waitFor();
+  await category.getByRole('button', { name: 'Casa', exact: true }).click();
+  assert.match(await category.locator('[data-wrapped-quiz-result]').innerText(), /Esatto/);
+
+  const peak = feed.locator('[data-wrapped-story="peakMonth"]');
+  await peak.evaluate(node => node.scrollIntoView({ block: 'start' }));
+  await peak.getByRole('button', { name: 'Mostra risposta', exact: true }).click();
+  assert.match(await peak.locator('[data-wrapped-quiz-result]').innerText(), /Marzo/);
+
   const summary = feed.locator('[data-wrapped-summary]');
   await summary.evaluate(node => node.scrollIntoView({ block: 'start' }));
   await feed.locator('[data-wrapped-summary][aria-current="true"]').waitFor();
@@ -61,6 +79,7 @@ try {
   await visibleChapter(feed, 'cover');
   assert.equal(await feed.evaluate(node => node === document.activeElement), true);
   assert.doesNotMatch(await card.innerText(), /€/);
+  assert.equal(await habit.getByRole('heading', { name: /Quante volte/ }).count(), 1);
   await summary.evaluate(node => node.scrollIntoView({ block: 'start' }));
   await summary.getByRole('button', { name: /Imposta l.obiettivo 2027/ }).click();
   await shell.getByRole('button', { name: 'Imposta obiettivo', exact: true }).click();

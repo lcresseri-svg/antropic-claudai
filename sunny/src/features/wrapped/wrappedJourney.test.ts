@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CategoryDef, Transaction } from '../../types';
 import { buildWrappedJourney } from './wrappedJourney';
+import { buildWrappedQuiz } from './wrappedQuiz';
 import { buildYearWrapped, type YearWrappedInput } from './yearWrapped';
 
 const categories: Record<string, CategoryDef> = {
@@ -27,6 +28,25 @@ function build(transactions: Transaction[], extra: Partial<YearWrappedInput> = {
   });
 }
 
+describe('quiz del Wrapped', () => {
+  it('propone tre categorie realmente presenti e conserva il contesto delle uscite in programma', () => {
+    const w = build([
+      tx('2026-08-03', 'food', 50), tx('2026-09-04', 'bills', 200), tx('2026-12-30', 'rent', 950),
+    ], { todayISO: '2026-12-22' });
+    const quiz = buildWrappedQuiz('topCategory', w);
+    expect(quiz?.correct).toBe('Affitto');
+    expect(quiz?.choices).toHaveLength(3);
+    expect(quiz?.choices).toEqual(expect.arrayContaining(['Affitto', 'Bollette', 'Pranzo']));
+    expect(quiz?.context).toContain('in programma');
+  });
+
+  it('evita un quiz su primati a pari merito', () => {
+    const w = build([tx('2026-01-03', 'rent', 100), tx('2026-02-04', 'bills', 100), tx('2026-03-05', 'food', 50)]);
+    expect(buildWrappedQuiz('topCategory', w)).toBeNull();
+    expect(buildWrappedQuiz('peakMonth', w)).toBeNull();
+  });
+});
+
 describe('il racconto del Wrapped', () => {
   it('apre con la striscia di risparmio di un anno ricco e racconta ogni storia disponibile una sola volta', () => {
     const transactions = Array.from({ length: 12 }, (_, i) => {
@@ -49,7 +69,8 @@ describe('il racconto del Wrapped', () => {
     const ids = journey.steps.map(step => step.id);
 
     expect(journey.featured).toBe('streak');
-    expect(journey.headline).toContain('12 mesi di fila con un flusso netto positivo');
+    expect(journey.headline).toContain('mesi in positivo');
+    expect(journey.headline).not.toContain('12 mesi');
     expect(ids.slice(0, 2)).toEqual(['cover', 'streak']);
     expect(ids).toHaveLength(14);
     expect(ids).toEqual(expect.arrayContaining([...w.stories, 'count']));
@@ -77,6 +98,7 @@ describe('il racconto del Wrapped', () => {
 
     expect(journey.featured).toBe('frequentExpense');
     expect(journey.headline).toContain('Caffè');
+    expect(journey.headline).not.toMatch(/\d+ volte/);
     expect(journey.steps[1].id).toBe('frequentExpense');
     expect(journey.steps.some(step => step.id === 'count')).toBe(true);
   });
@@ -102,7 +124,8 @@ describe('il racconto del Wrapped', () => {
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBe('income');
-    expect(journey.headline).toContain('50%');
+    expect(journey.headline).toContain('incassi');
+    expect(journey.headline).not.toContain('%');
     expect(journey.steps[1].id).toBe('income');
   });
 

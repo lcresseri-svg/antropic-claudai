@@ -1,11 +1,8 @@
 /**
  * Finestra del Sunny Wrapped — modulo puro.
  *
- * Il Wrapped non è una campagna una tantum da accendere a mano ogni dicembre:
- * il codice resta in app e la retrospettiva si apre DA SOLA il 20 dicembre di
- * ogni anno, restando disponibile fino al 31. Nessun anno è scritto nel codice
- * — l'anno raccontato è sempre quello della data corrente — quindi il 2027
- * arriva senza che nessuno tocchi niente.
+ * Ogni edizione si apre a dicembre e resta disponibile fino al 31.
+ * Il 2026 ha un orario di lancio dedicato, condiviso con il promemoria push.
  *
  * Il periodo raccontato NON si ferma ai mesi chiusi: va dal 1° gennaio alla
  * fine del mese in corso e comprende sia ciò che è già avvenuto sia ciò che è
@@ -17,13 +14,15 @@
  * lì la finestra non conta, ma la regola del periodo sì — a marzo racconta
  * gennaio-marzo, con marzo che include il programmato.
  *
- * Modulo puro: la data arriva sempre come `todayISO`, mai da `new Date()`.
+ * Modulo puro: il chiamante fornisce l’istante o la data contabile.
  */
+import { WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR, WRAPPED_OPEN_DAY } from '../../../../functions/src/domain/wrappedRelease';
+import { todayRomeISO } from '../../shared/romeDate';
+
+export { WRAPPED_OPEN_DAY };
 
 /** Il Wrapped vive a dicembre. */
 export const WRAPPED_MONTH = 12;
-/** Giorno di apertura automatica. */
-export const WRAPPED_OPEN_DAY = 20;
 /** Ultimo giorno in cui resta aperto. */
 export const WRAPPED_LAST_DAY = 31;
 
@@ -34,25 +33,19 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/** `YYYY-MM-DD` valida? Solo forma e intervalli, non il calendario. */
-function isISODate(iso: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
-  const [, m, d] = iso.split('-').map(Number);
-  return m >= 1 && m <= 12 && d >= 1 && d <= 31;
-}
-
-/** L'anno il cui Wrapped è in finestra a `todayISO`; null fuori stagione. */
-export function wrappedSeasonYear(todayISO: string): number | null {
-  if (!isISODate(todayISO)) return null;
-  const [y, m, d] = todayISO.split('-').map(Number);
+/** L'anno il cui Wrapped è in finestra a Roma. */
+export function wrappedSeasonYear(now: Date): number | null {
+  if (!Number.isFinite(now.getTime())) return null;
+  const [y, m, d] = todayRomeISO(now).split('-').map(Number);
   if (m !== WRAPPED_MONTH) return null;
+  if (y === WRAPPED_LAUNCH_YEAR) return now.getTime() >= WRAPPED_LAUNCH_AT ? y : null;
   if (d < WRAPPED_OPEN_DAY || d > WRAPPED_LAST_DAY) return null;
   return y;
 }
 
 /** Siamo dentro la finestra di apertura automatica? */
-export function isWrappedInSeason(todayISO: string): boolean {
-  return wrappedSeasonYear(todayISO) !== null;
+export function isWrappedInSeason(now: Date): boolean {
+  return wrappedSeasonYear(now) !== null;
 }
 
 /**
@@ -65,12 +58,12 @@ export function isWrappedInSeason(todayISO: string): boolean {
  */
 export function canOpenWrapped(
   year: number,
-  todayISO: string,
+  now: Date,
   opts: { admin?: boolean } = {},
 ): boolean {
-  if (!Number.isInteger(year) || !isISODate(todayISO)) return false;
-  if (year !== Number(todayISO.slice(0, 4))) return false;
-  return opts.admin === true || isWrappedInSeason(todayISO);
+  if (!Number.isInteger(year) || !Number.isFinite(now.getTime())) return false;
+  if (year !== Number(todayRomeISO(now).slice(0, 4))) return false;
+  return opts.admin === true || isWrappedInSeason(now);
 }
 
 /**

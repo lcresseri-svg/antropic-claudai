@@ -38,6 +38,7 @@ import { ErrorBoundary } from './app/ErrorBoundary';
 import { SyncStatusBanner } from './app/SyncStatusBanner';
 import { AppHeader } from './app/AppHeader';
 import { AppRoutes } from './app/AppRoutes';
+import { WrappedEntryCard } from './features/wrapped/WrappedEntryCard';
 import { useTransactionEditing } from './app/useTransactionEditing';
 import { useWealthSnapshot } from './features/wealth/useWealthSnapshot';
 import { useApplePayPending } from './features/applePay/useApplePayPending';
@@ -322,6 +323,11 @@ function Main({ user, onLogOut, onDeleteAccount }: {
           aiEnabled={aiEnabled}
           showCommitments={isFeatureEnabled('commitments', user)}
         />
+
+        {!location.pathname.startsWith('/wrapped/') && (
+          <WrappedEntryCard key={user.uid} userId={user.uid} transactions={tx.transactions} projected={editing.projected}
+            onOpen={year => navigate(`/wrapped/${year}`)} />
+        )}
 
         {/* Scroll container — the ONLY element that scrolls; body stays still.
             id lets sheets lock THIS scroller (not body) while open. */}
