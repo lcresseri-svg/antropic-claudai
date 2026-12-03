@@ -10,6 +10,8 @@ import { isFeatureEnabled } from '../shared/featureRollout';
 import { isForecastV4EnabledForUser } from '../features/forecast/forecastFeatureGate';
 import { DashboardV2 } from '../features/dashboard/DashboardV2';
 import { BudgetDisabled } from '../features/budget/BudgetDisabled';
+import { applyMonthlyBudgetEdit, initMonthlyBudget } from '../features/budget/monthlyBudget';
+import { revisionOf } from '../features/budget/monthlyBudgetStore';
 import type { useTransactionEditing } from './useTransactionEditing';
 import type { ApplePayPendingPayment } from '../types';
 import { ApplePayPendingCard } from '../features/applePay/ApplePayPendingCard';
@@ -268,7 +270,14 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         <Route path="/wrapped/:year" element={
           <WrappedScreen
             transactions={tx.transactions} projected={editing.projected}
-            user={user} onSetSavingsTarget={budget.setSavingsTarget} />
+            user={user} onSetSavingsTarget={(month, savingsTarget) => {
+              if (budget.loading) throw new Error('Il piano è in caricamento. Riprova tra poco.');
+              const current = budget.budgetHistory.find(plan => plan.month === month);
+              const previous = budget.budgetHistory.find(plan => plan.month < month);
+              const base = current ?? initMonthlyBudget({ month, previous });
+              const draft = applyMonthlyBudgetEdit(base, { savingsTarget }, Date.now());
+              return budget.saveMonthlyBudget(month, draft, revisionOf(current));
+            }} />
         } />
         <Route path="/recap/:ym" element={
           <div className={page(W.reading)}>

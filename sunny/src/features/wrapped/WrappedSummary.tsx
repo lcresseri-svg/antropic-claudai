@@ -1,27 +1,22 @@
-// Riepilogo del Wrapped — tutto l'anno in una schermata sola, scrollabile.
-//
-// Le storie sono una alla volta e passano; qui il lettore torna a cercare il
-// numero che gli è rimasto in testa. Nessun timer, nessuna animazione a
-// catena: è una tabella, e deve comportarsi come tale.
-//
-// Le celle che non hanno un dato non vengono mostrate (stessa regola delle
-// storie): una griglia con "—" in mezzo racconta i buchi, non l'anno.
 import { formatCurrency, formatEuroRound } from '../../utils';
-import { YearWrapped, WRAPPED_TOP_CATS } from './yearWrapped';
+import { WRAPPED_TOP_CATS, type WrappedStoryId, type YearWrapped } from './yearWrapped';
+import { WrappedKeepsakeCard } from './WrappedKeepsakeCard';
 import { WrappedMacroAreas } from './WrappedMacroAreas';
 import { incomeComparisonPeriodText } from './wrappedIncomeCopy';
 
 interface Cell { label: string; value: string; tone?: 'gold' | 'green' | 'red' }
 
-function buildCells(w: YearWrapped): Cell[] {
+function buildCells(w: YearWrapped, enableInvestments: boolean): Cell[] {
   const cells: Cell[] = [];
   if (w.incomeTotal > 0) cells.push({ label: 'Entrate', value: formatCurrency(w.incomeTotal), tone: 'green' });
   cells.push({ label: 'Uscite', value: formatCurrency(w.expenseTotal) });
-  cells.push({ label: 'Risparmiato', value: formatCurrency(w.saved), tone: w.saved >= 0 ? 'green' : 'red' });
+  cells.push({ label: 'Flusso netto', value: formatCurrency(w.saved), tone: w.saved >= 0 ? 'green' : 'red' });
   if (w.savingsRate !== null) {
-    cells.push({ label: 'Tasso risparmio', value: `${Math.round(w.savingsRate * 1000) / 10}%`.replace('.', ','), tone: 'gold' });
+    cells.push({ label: 'Flusso netto / entrate', value: `${Math.round(w.savingsRate * 1000) / 10}%`.replace('.', ','), tone: 'gold' });
   }
-  if (w.investedTotal > 0) cells.push({ label: 'Investito', value: formatCurrency(w.investedTotal), tone: 'gold' });
+  if (enableInvestments && w.investedTotal > 0) {
+    cells.push({ label: 'Investito', value: formatCurrency(w.investedTotal), tone: 'gold' });
+  }
   if (w.netWorthEnd !== null) cells.push({ label: 'Patrimonio', value: formatCurrency(w.netWorthEnd) });
   cells.push({ label: 'Media mensile', value: formatCurrency(w.expenseMonthlyAvg) });
   cells.push({ label: 'Movimenti', value: new Intl.NumberFormat('it-IT').format(w.txCount) });
@@ -45,21 +40,31 @@ const TONE: Record<NonNullable<Cell['tone']>, string> = {
   gold: 'text-gold', green: 'text-green', red: 'text-red',
 };
 
-export function WrappedSummary({ w, onGoal }: { w: YearWrapped; onGoal: () => void }) {
+interface Props {
+  w: YearWrapped;
+  onGoal: () => void;
+  enableInvestments?: boolean;
+  featured?: WrappedStoryId | null;
+  onReplay?: () => void;
+}
+
+export function WrappedSummary({ w, onGoal, enableInvestments = true, featured, onReplay }: Props) {
   const head = w.categories.slice(0, WRAPPED_TOP_CATS);
   const last = w.months[w.months.length - 1];
 
   return (
     <div className="px-5 pb-10 pt-6">
-      <p className="label-caps text-secondary">Il tuo {w.year} in numeri</p>
       <h1 className="text-[28px] font-bold text-primary tracking-[-0.03em] mt-1">Tutto in una schermata</h1>
       <p className="text-[12px] text-tertiary mt-1.5">
         Gennaio–{last?.label.toLowerCase() ?? 'dicembre'} {w.year}
         {w.hasPlanned && ' · il programmato è compreso'}
       </p>
 
-      <div className="grid grid-cols-2 gap-2 mt-5">
-        {buildCells(w).map(c => (
+      <WrappedKeepsakeCard w={w} featured={featured} />
+
+      <h2 className="text-[15px] font-semibold text-primary mt-7 mb-3">I dettagli dell’anno</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {buildCells(w, enableInvestments).map(c => (
           <div key={c.label} className="glass-card rounded-2xl p-[13px]">
             <p className="label-caps text-tertiary mb-1.5">{c.label}</p>
             <p className={`text-[17px] font-semibold balance-num ${c.tone ? TONE[c.tone] : 'text-primary'}`}>
@@ -132,9 +137,14 @@ export function WrappedSummary({ w, onGoal }: { w: YearWrapped; onGoal: () => vo
       )}
 
       <button type="button" onClick={onGoal}
-        className="cta-gold-fill w-full rounded-[14px] py-3 text-[13.5px] font-semibold mt-6 active:opacity-90 transition-opacity">
+        className="cta-gold-fill w-full min-h-[44px] rounded-[14px] py-3 text-[13.5px] font-semibold mt-6 active:opacity-90 transition-opacity">
         Imposta l'obiettivo {w.year + 1}
       </button>
+      {onReplay && (
+        <button type="button" className="wrapped-summary-replay w-full mt-2" onClick={onReplay}>
+          Torna all’inizio
+        </button>
+      )}
     </div>
   );
 }

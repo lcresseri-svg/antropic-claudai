@@ -80,33 +80,27 @@ try {
   assert.equal(await page.locator('[inert]').count(),0);
   await start(); await page.clock.install(); await route(`/wrapped/${new Date().getFullYear()}`);
   const wrapped=page.locator('.wrapped-shell'); await wrapped.waitFor();
-  assert.deepEqual(await wrapped.evaluate(el=>[getComputedStyle(el).getPropertyValue('--c-bg').trim(),getComputedStyle(el).color]),['255 255 255','rgb(24, 24, 27)'],'Wrapped preserves its existing light shell');
-  assert.ok(await wrapped.locator('.max-w-\\[430px\\]').evaluate(el=>el.getBoundingClientRect().width)<=430);
-  const counter=wrapped.locator('p.text-center').last(); const first=await counter.textContent();
-  await page.clock.runFor(5000); assert.equal(await counter.textContent(),first);
-  await wrapped.locator('.max-w-\\[430px\\]').dispatchEvent('pointerdown',{clientX:500,clientY:400});
-  await page.clock.runFor(30000); assert.equal(await counter.textContent(),first,'holding pauses the original timer');
-  await wrapped.locator('.max-w-\\[430px\\]').dispatchEvent('pointercancel');
-  await page.clock.runFor(500); assert.equal(await counter.textContent(),first);
-  await page.clock.runFor(10000); assert.notEqual(await counter.textContent(),first,'resume uses residual time, not a new 15s');
-  for(let n=0;n<25 && await page.locator('.wrapped-bar-fill').count();n++) {
-    await wrapped.locator('.max-w-\\[430px\\]').dispatchEvent('pointerdown',{clientX:700,clientY:400});
-    await wrapped.locator('.max-w-\\[430px\\]').dispatchEvent('pointerup',{clientX:600,clientY:400});
-  }
-  assert.equal(await page.locator('.wrapped-bar-fill').count(),0,'swipe finishes original stories');
-  const wrappedCard=()=>wrapped.locator('.glass-card').first().evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderRadius,s.boxShadow];});
+  assert.deepEqual(await wrapped.evaluate(el=>[getComputedStyle(el).getPropertyValue('--c-bg').trim(),getComputedStyle(el).color]),['255 255 255','rgb(24, 24, 27)'],'Wrapped preserves its light shell');
+  const feed=wrapped.locator('[data-wrapped-feed]');
+  const cover=feed.locator('[data-wrapped-story="cover"]');
+  const summary=feed.locator('[data-wrapped-summary]');
+  await cover.waitFor();
+  assert.ok(await cover.locator('.wrapped-feed-frame').evaluate(el=>el.getBoundingClientRect().width)<=500);
+  await page.clock.runFor(45000);
+  assert.equal(await cover.getAttribute('aria-current'),'true','the annual recap advances by scrolling');
+  await feed.press('PageDown');
+  await feed.locator('[data-wrapped-story]:not([data-wrapped-story="cover"])[aria-current="true"]').waitFor();
+  await summary.evaluate(el=>el.scrollIntoView({block:'start'}));
+  await feed.locator('[data-wrapped-summary][aria-current="true"]').waitFor();
+  const wrappedCard=()=>summary.locator('.glass-card').first().evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderRadius,s.boxShadow];});
   const v3Card=await wrappedCard();
-  await wrapped.getByRole('button',{name:/Imposta l'obiettivo/}).click();
+  await summary.getByRole('button',{name:/Imposta l.obiettivo/}).click();
   await wrapped.getByRole('button',{name:'Imposta obiettivo',exact:true}).click();
   await wrapped.getByText('Obiettivo impostato ✦').waitFor();
   await start('ui=2'); await route(`/wrapped/${new Date().getFullYear()}`);
   await wrapped.waitFor();
-  await page.locator('.wrapped-bar-fill').first().waitFor();
-  for(let n=0;n<25 && await page.locator('.wrapped-bar-fill').count();n++) {
-    await wrapped.locator('.max-w-\\[430px\\]').dispatchEvent('pointerdown',{clientX:700,clientY:400});
-    await wrapped.locator('.max-w-\\[430px\\]').dispatchEvent('pointerup',{clientX:600,clientY:400});
-  }
+  await summary.evaluate(el=>el.scrollIntoView({block:'start'}));
   assert.deepEqual(v3Card,await wrappedCard(),'Wrapped summary materials stay identical in UI2/UI3');
   assert.equal(errors.length,0,errors.join('\n'));
-  console.log('PASS interactions: touch iPad, +1, source/refund/amount/categories order, settings return, filters, AI gate, UI2 parity, Wrapped residual timer/swipe');
+  console.log('PASS interactions: touch iPad, +1, source/refund/amount/categories order, settings return, filters, AI gate, UI2 parity, Wrapped vertical feed');
 } finally {await browser.close();}

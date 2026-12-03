@@ -10,6 +10,7 @@
 import { useMemo, useState } from 'react';
 import { Transaction } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
+import { ArcLogo } from '../../shared/components/ArcLogo';
 import { wrappedSeasonYear } from './wrappedWindow';
 import { buildYearWrapped } from './yearWrapped';
 import { markEntryDismissed, shouldShowWrappedEntry } from './wrappedStorage';
@@ -49,7 +50,7 @@ export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Pr
     <div className="accent-card rounded-[22px] shadow-elev-1 p-[18px] animate-rise-in">
       <div className="flex items-center gap-2.5">
         <span className="w-[30px] h-[30px] rounded-[11px] flex items-center justify-center text-[14px] text-gold flex-none"
-          style={{ background: 'rgba(var(--c-gold) / 0.14)' }}>✦</span>
+          style={{ background: 'rgba(var(--c-gold) / 0.14)' }}><ArcLogo size={19} /></span>
         <span className="label-caps text-gold">Sunny Wrapped</span>
       </div>
 
@@ -58,8 +59,8 @@ export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Pr
       </h2>
 
       <p className="text-[12.5px] text-secondary leading-[1.55] mt-2.5">
-        {w.monthsCovered === 12 ? 'Dodici mesi' : `${w.monthsCovered} mesi`}, {nf.format(w.txCount)} movimenti,
-        qualche decisione discutibile. Due minuti e te li raccontiamo tutti.
+        {w.monthsCovered === 12 ? 'Dodici mesi' : `${w.monthsCovered} mesi`} e {nf.format(w.txCount)} movimenti.
+        Rivedi le abitudini, i numeri e i momenti che hanno raccontato il tuo anno.
       </p>
 
       <div className="flex items-center gap-2.5 mt-3.5">
