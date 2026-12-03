@@ -66,11 +66,9 @@ describe('il racconto del Wrapped', () => {
       { date: '2026-12-31', total: 14_000 },
     ] });
     const journey = buildWrappedJourney(w, true);
-    const ids = journey.steps.map(step => step.id);
+    const ids = journey.steps;
 
     expect(journey.featured).toBe('streak');
-    expect(journey.headline).toContain('mesi in positivo');
-    expect(journey.headline).not.toContain('12 mesi');
     expect(ids.slice(0, 2)).toEqual(['cover', 'streak']);
     expect(ids).toHaveLength(14);
     expect(ids).toEqual(expect.arrayContaining([...w.stories, 'count']));
@@ -79,12 +77,6 @@ describe('il racconto del Wrapped', () => {
     expect(ids.indexOf('income')).toBeLessThan(ids.indexOf('count'));
     expect(ids.indexOf('count')).toBeLessThan(ids.indexOf('peakMonth'));
     expect(ids[ids.length - 1]).toBe('vsPrev');
-
-    const seconds = journey.steps.reduce((total, step) => total + step.readingSeconds, 0);
-    expect(seconds).toBeGreaterThanOrEqual(180);
-    expect(seconds).toBeLessThanOrEqual(240);
-    expect(new Set(journey.steps.map(step => step.readingSeconds)).size).toBeGreaterThan(1);
-    expect(journey.durationLabel).toBe('circa 4 min di lettura');
   });
 
   it('porta in apertura una vera abitudine anche quando ci sono spese programmate', () => {
@@ -97,10 +89,8 @@ describe('il racconto del Wrapped', () => {
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBe('frequentExpense');
-    expect(journey.headline).toContain('Caffè');
-    expect(journey.headline).not.toMatch(/\d+ volte/);
-    expect(journey.steps[1].id).toBe('frequentExpense');
-    expect(journey.steps.some(step => step.id === 'count')).toBe(true);
+    expect(journey.steps[1]).toBe('frequentExpense');
+    expect(journey.steps.includes('count')).toBe(true);
   });
 
   it('sceglie una macrocategoria dominante costruita su più categorie', () => {
@@ -114,7 +104,6 @@ describe('il racconto del Wrapped', () => {
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBe('macroAreas');
-    expect(journey.headline).toContain('Casa e vita');
   });
 
   it('sceglie un confronto significativo tra entrate già incassate', () => {
@@ -124,9 +113,7 @@ describe('il racconto del Wrapped', () => {
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBe('income');
-    expect(journey.headline).toContain('incassi');
-    expect(journey.headline).not.toContain('%');
-    expect(journey.steps[1].id).toBe('income');
+    expect(journey.steps[1]).toBe('income');
   });
 
   it('mantiene il confronto tra anni nel percorso anche se la diversa copertura dei dati lo rende debole per l’apertura', () => {
@@ -137,17 +124,16 @@ describe('il racconto del Wrapped', () => {
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBeNull();
-    expect(journey.steps.some(step => step.id === 'vsPrev')).toBe(true);
+    expect(journey.steps.includes('vsPrev')).toBe(true);
   });
 
-  it('esclude gli investimenti dal racconto e dal titolo quando la funzione è disattivata', () => {
+  it('esclude gli investimenti dal racconto quando la funzione è disattivata', () => {
     const w = build(['01', '02', '03', '04', '05', '06'].map(month => tx(`2026-${month}-01`, 'etf', 100)));
 
     expect(buildWrappedJourney(w, true).featured).toBe('invested');
     const journey = buildWrappedJourney(w, false);
     expect(journey.featured).toBeNull();
-    expect(journey.steps.map(step => step.id)).toEqual(['cover', 'count']);
-    expect(journey.durationLabel).toBe('circa 30 s di lettura');
+    expect(journey.steps).toEqual(['cover', 'count']);
   });
 
   it('mantiene una striscia che comprende il programmato nel racconto senza usarla come apertura', () => {
@@ -158,7 +144,7 @@ describe('il racconto del Wrapped', () => {
     const journey = buildWrappedJourney(w, true);
 
     expect(journey.featured).toBeNull();
-    expect(journey.steps.some(step => step.id === 'streak')).toBe(true);
+    expect(journey.steps.includes('streak')).toBe(true);
   });
 
   it('lascia i rapporti oltre il 100% nel capitolo dedicato quando il capitale rientrato gonfia il flusso netto', () => {
@@ -170,15 +156,14 @@ describe('il racconto del Wrapped', () => {
 
     expect(w.savingsRate).toBe(2);
     expect(journey.featured).toBeNull();
-    expect(journey.steps.some(step => step.id === 'savingsRate')).toBe(true);
+    expect(journey.steps.includes('savingsRate')).toBe(true);
   });
 
-  it('racconta un anno con una sola spesa senza un titolo che la presenti come una tendenza', () => {
+  it('racconta un anno con una sola spesa senza presentarla come una tendenza', () => {
     const journey = buildWrappedJourney(build([tx('2026-03-12', 'rent', 800)]), true);
 
     expect(journey.featured).toBeNull();
-    expect(journey.headline).toBeTruthy();
-    expect(journey.steps.map(step => step.id)).toEqual(['cover', 'expense', 'topCategory', 'largest', 'count']);
+    expect(journey.steps).toEqual(['cover', 'expense', 'topCategory', 'largest', 'count']);
   });
 
   it('non avvia alcuna storia in un anno senza movimenti', () => {
@@ -186,6 +171,5 @@ describe('il racconto del Wrapped', () => {
 
     expect(journey.steps).toEqual([]);
     expect(journey.featured).toBeNull();
-    expect(journey.durationLabel).toBe('');
   });
 });

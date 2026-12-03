@@ -412,14 +412,9 @@ html.light .wrapped-shell .cta-gold-fill {
   box-shadow: 0 6px 18px -10px rgba(var(--c-gold) / 0.24);
 }
 
-/* Alone caldo: la copertina lo ancora in alto, le storie "risultato" in basso. */
 .wrapped-glow-top {
   background: radial-gradient(120% 80% at 50% 0%, var(--wrapped-glow) 0%, rgb(var(--c-bg)) 55%);
 }
-.wrapped-glow-bottom {
-  background: radial-gradient(120% 80% at 50% 100%, var(--wrapped-glow) 0%, rgb(var(--c-bg)) 55%);
-}
-
 dialog.wrapped-shell {
   position: fixed;
   inset: 0;
@@ -482,17 +477,6 @@ dialog.wrapped-shell {
   padding-inline: 20px;
 }
 
-.wrapped-feed-hint {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
-  color: rgb(var(--c-secondary));
-  font-size: 12px;
-  letter-spacing: 0.02em;
-}
-
-.wrapped-feed-hint span { color: rgb(var(--c-gold)); }
 .wrapped-feed-summary { padding-top: 0; }
 
 @media print {

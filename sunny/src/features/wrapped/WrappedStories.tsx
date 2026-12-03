@@ -233,34 +233,21 @@ function comparisonPunch({ expensePct, savedPct }: WrappedVsPrev): string {
   return 'I valori a confronto sono in linea.';
 }
 
-export function WrappedStoryBody({ id, w, headline, durationLabel }: {
+export function WrappedStoryBody({ id, w }: {
   id: WrappedStoryId;
   w: YearWrapped;
-  headline?: string;
-  durationLabel?: string;
 }) {
   switch (id) {
-    case 'cover': {
-      const planned = plannedNote(w);
+    case 'cover':
       return (
         <article className="wrapped-story wrapped-story--cover">
-          <div className="wrapped-cover-art">
-            <div className="wrapped-cover-arc" aria-hidden="true"><span /><span /><span /></div>
-            <h1 className="wrapped-cover-title">
-              <span className="wrapped-cover-label">Sunny Wrapped {w.year}</span>{' '}
-              <span className="wrapped-cover-year">Anche noi l’abbiamo fatto.</span>
-            </h1>
+          <div className="wrapped-cover-arc" aria-hidden="true"><span /><span /><span /></div>
+          <div className="wrapped-cover-copy">
+            <p className="wrapped-cover-label">Sunny Wrapped {w.year}</p>
+            <h1 className="wrapped-cover-title">Anche noi l’abbiamo fatto.</h1>
           </div>
-          <p className="wrapped-cover-headline">{headline ?? 'Un anno di scelte, spese e traguardi.'}</p>
-          <div className="wrapped-cover-meta">
-            <span>{monthCount(w.monthsCovered)}</span>
-            <span>{movementCount(w.txCount)}</span>
-            {durationLabel && <span>{durationLabel}</span>}
-          </div>
-          {planned && <p className="wrapped-story-note">{planned}</p>}
         </article>
       );
-    }
 
     case 'expense': {
       const peak = w.peakMonth;

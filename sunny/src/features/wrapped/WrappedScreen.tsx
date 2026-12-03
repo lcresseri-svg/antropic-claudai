@@ -66,7 +66,7 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
 
   const journey = useMemo(() => buildWrappedJourney(w, enableInvestments), [w, enableInvestments]);
   const { steps } = journey;
-  const quizzes = useMemo(() => steps.map(({ id }) => buildWrappedQuiz(id, w)), [steps, w]);
+  const quizzes = useMemo(() => steps.map(id => buildWrappedQuiz(id, w)), [steps, w]);
   const [position, setPosition] = useState(0);
   const [goalOpen, setGoalOpen] = useState(false);
   const [replayCount, setReplayCount] = useState(0);
@@ -142,24 +142,24 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
             onSave={monthly => onSetSavingsTarget(`${year + 1}-01`, monthly)} />
         </div>
       ) : (
-        <div className="wrapped-feed-layout">
+        <div className="wrapped-feed-layout" data-wrapped-cover={position === 0 ? '' : undefined}>
           <header className="wrapped-feed-header">
             <WrappedBrand />
             <CloseButton onClick={close} />
           </header>
           <div ref={feedRef} data-wrapped-feed tabIndex={0} role="region" aria-label="Capitoli del tuo anno"
             className="wrapped-feed" onScroll={onScroll}>
-            {steps.map(({ id }, index) => {
+            {steps.map((id, index) => {
               const quiz = quizzes[index];
-              const story = <WrappedStoryBody id={id} w={w} headline={journey.headline} durationLabel={journey.durationLabel} />;
+              const story = <WrappedStoryBody id={id} w={w} />;
               return (
                 <section key={id} data-wrapped-story={id} aria-current={position === index ? 'true' : undefined}
-                  className={`wrapped-feed-panel ${index === 0 ? 'wrapped-glow-top' : 'wrapped-glow-bottom'}`}>
-                  <span className="wrapped-chapter-art" aria-hidden="true" />
+                  className="wrapped-feed-panel">
+                  {id !== 'cover' && <span className="wrapped-chapter-art" aria-hidden="true" />}
                   <div className="wrapped-feed-frame">
                     {quiz ? <WrappedQuiz key={`${replayCount}-${quiz.correct}`} quiz={quiz}>{story}</WrappedQuiz> : story}
                   </div>
-                  {index === 0 && <p className="wrapped-feed-hint">Scorri per continuare <span aria-hidden="true">↓</span></p>}
+                  {id === 'cover' && <p className="wrapped-feed-hint">Scorri per continuare <span aria-hidden="true">↓</span></p>}
                 </section>
               );
             })}

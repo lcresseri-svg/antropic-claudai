@@ -19,6 +19,20 @@ async function visibleChapter(feed, id) {
   await feed.locator(`[data-wrapped-story="${id}"][aria-current="true"]`).waitFor();
 }
 
+async function checkCover(feed) {
+  const cover = feed.locator('[data-wrapped-story="cover"]');
+  assert.equal((await cover.innerText()).replace(/\s+/g, ' ').trim(),
+    'Sunny Wrapped 2026 Anche noi l’abbiamo fatto. Scorri per continuare ↓');
+  assert.ok(await cover.evaluate(node => {
+    const frame = node.querySelector('.wrapped-feed-frame');
+    const hint = node.querySelector('.wrapped-feed-hint');
+    return frame.offsetWidth === node.clientWidth
+      && getComputedStyle(frame).paddingInlineStart === '0px'
+      && node.clientHeight === node.parentElement.clientHeight
+      && hint.getBoundingClientRect().bottom <= node.parentElement.getBoundingClientRect().bottom + 1;
+  }), 'the cover artwork and swipe hint fill a single screen');
+}
+
 try {
   const page = await openWrapped('theme=dark&wrappedSpending=rich');
   const shell = page.locator('.wrapped-shell');
@@ -38,6 +52,7 @@ try {
   assert.equal(await shell.getByRole('button', { name: /^(Avanti|Indietro|Metti in pausa)$/ }).count(), 0);
   await page.clock.runFor(45000);
   await visibleChapter(feed, 'cover');
+  await checkCover(feed);
   assert.equal(await page.evaluate(isSeen), false);
   await feed.hover();
   await page.mouse.wheel(0, 600);
@@ -91,10 +106,11 @@ try {
   assert.ok((await planWrites.getAttribute('data-months')).split(',').includes('2027-01'));
   await page.close();
 
-  const mobile = await openWrapped('theme=light&noInvest', {
+  const mobile = await openWrapped('theme=light&noInvest&wrappedSpending=planned', {
     viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
   });
   const mobileFeed = mobile.locator('[data-wrapped-feed]');
+  await checkCover(mobileFeed);
   const mobileIds = await mobileFeed.locator('[data-wrapped-story]').evaluateAll(nodes => nodes.map(node => node.dataset.wrappedStory));
   assert.ok(mobileIds.includes('count'));
   assert.ok(!mobileIds.includes('invested'));
