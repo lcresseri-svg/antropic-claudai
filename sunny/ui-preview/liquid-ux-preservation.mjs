@@ -15,11 +15,12 @@ try {for(const theme of ['light','dark']) {
     await page.getByRole('button',{name:'Guarda il tuo 2026',exact:true}).click();
     const wrapped=page.locator('.wrapped-shell');await wrapped.waitFor();
     snapshots.push(await wrapped.evaluate(e=>{
-      const s=getComputedStyle(e);return {background:s.getPropertyValue('--c-bg').trim(),ink:s.color,gold:s.getPropertyValue('--c-gold').trim(),duration:s.getPropertyValue('--wrapped-ms').trim(),cover:s.backgroundImage};
+      const s=getComputedStyle(e),feed=e.querySelector('[data-wrapped-feed]'),cover=feed.querySelector('[data-wrapped-story="cover"]');
+      return {background:s.getPropertyValue('--c-bg').trim(),ink:s.color,gold:s.getPropertyValue('--c-gold').trim(),snap:getComputedStyle(feed).scrollSnapType,cover:getComputedStyle(cover).backgroundImage};
     }));
-    assert.equal(await wrapped.getByText(/1\s*\/\s*\d+/).count()>0,true,'stories remain available');
+    assert.equal(await wrapped.locator('[data-wrapped-story="cover"][aria-current="true"]').count(),1,'the feed opens on the cover');
     await page.screenshot({path:`${out}/wrapped-${theme}-ui${ui}.png`});
   }
-  assert.deepEqual(snapshots[1],snapshots[0],'Wrapped theme and timing foundations are identical in UI2 and UI3.1');
+  assert.deepEqual(snapshots[1],snapshots[0],'Wrapped theme and scrolling are identical in UI2 and UI3.1');
   results.push({theme,pass:true,...snapshots[1]});console.log('PASS Wrapped preservation',theme);await page.close();
 }} finally {await writeFile(`${out}/wrapped-results.json`,JSON.stringify(results,null,2));await browser.close();}

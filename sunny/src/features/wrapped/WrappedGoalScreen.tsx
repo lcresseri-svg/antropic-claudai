@@ -1,8 +1,6 @@
 // Chiusura del Wrapped: l'obiettivo di risparmio mensile per l'anno prossimo.
 //
-// È l'unica schermata del Wrapped che SCRIVE qualcosa, e scrive un campo che
-// esiste già: `savingsTarget` in `users/{uid}/meta/budget`, attraverso
-// `useBudget` — nessuna collection nuova, nessuna scrittura diretta da qui.
+// Il target viene salvato nel piano di gennaio tramite il normale editor del Piano.
 //
 // I tre importi proposti partono dalla media davvero risparmiata (calcolata in
 // yearWrapped), non da un numero tondo scelto da noi: un obiettivo inventato
@@ -13,7 +11,7 @@ import { YearWrapped } from './yearWrapped';
 
 interface Props {
   w: YearWrapped;
-  onSave: (monthly: number) => void;
+  onSave: (monthly: number) => Promise<unknown>;
   onSkip: () => void;
   onClose: () => void;
 }
@@ -21,12 +19,22 @@ interface Props {
 export function WrappedGoalScreen({ w, onSave, onSkip, onClose }: Props) {
   const [amount, setAmount] = useState(w.goal.suggested);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const bump = (delta: number) => setAmount(v => Math.max(0, v + delta));
 
-  const confirm = () => {
-    onSave(amount);
-    setSaved(true);
+  const confirm = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(amount);
+      setSaved(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Impossibile salvare l’obiettivo. Riprova.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -42,8 +50,9 @@ export function WrappedGoalScreen({ w, onSave, onSkip, onClose }: Props) {
         </h1>
         <p className="text-[14px] text-secondary leading-relaxed mt-3">
           {w.savedMonthlyAvg > 0
-            ? <>Nel {w.year} hai risparmiato {formatEuroRound(w.savedMonthlyAvg)} al mese in media. Partiamo da lì, senza esagerare.</>
-            : <>Nel {w.year} non è avanzato niente. Si riparte da un numero piccolo, che si possa davvero rispettare.</>}
+            ? <>Nel {w.year} il flusso netto medio è di {formatEuroRound(w.savedMonthlyAvg)} al mese. Partiamo da lì.</>
+            : <>Il flusso netto medio del {w.year} è pari o inferiore a zero. Puoi cominciare con un obiettivo piccolo.</>}
+          {w.hasPlanned && ' La media include i movimenti in programma.'}
         </p>
 
         <div className="glass-card rounded-[20px] p-5 mt-6 flex items-center justify-between"
@@ -76,14 +85,14 @@ export function WrappedGoalScreen({ w, onSave, onSkip, onClose }: Props) {
         </div>
 
         <p className="text-[12.5px] text-tertiary leading-relaxed mt-4">
-          Fa {formatEuroRound(amount * 12)} nel {w.year + 1}. Lo scriviamo nel tuo Piano come obiettivo di
-          risparmio mensile: si cambia quando vuoi.
+          Al ritmo di {formatEuroRound(amount)} al mese, sono {formatEuroRound(amount * 12)} in un anno.
+          L’obiettivo parte dal Piano di gennaio {w.year + 1} e puoi modificarlo in qualsiasi momento.
         </p>
       </div>
 
       {saved ? (
         <div className="text-center">
-          <p className="text-[15px] font-semibold text-gold">Obiettivo impostato ✦</p>
+          <p className="text-[15px] font-semibold text-gold" role="status">Obiettivo impostato ✦</p>
           <button type="button" onClick={onClose}
             className="w-full py-3 mt-3 text-[13px] font-medium text-secondary">
             Torna alla home
@@ -91,9 +100,10 @@ export function WrappedGoalScreen({ w, onSave, onSkip, onClose }: Props) {
         </div>
       ) : (
         <>
-          <button type="button" onClick={confirm}
-            className="cta-gold-fill w-full rounded-2xl py-[13px] text-[14px] font-semibold active:opacity-90 transition-opacity">
-            Imposta obiettivo
+          {error && <p className="text-[13px] text-red mb-3" role="alert">{error}</p>}
+          <button type="button" onClick={confirm} disabled={saving}
+            className="cta-gold-fill w-full rounded-2xl py-[13px] text-[14px] font-semibold active:opacity-90 disabled:opacity-60 transition-opacity">
+            {saving ? 'Salvataggio…' : 'Imposta obiettivo'}
           </button>
           <button type="button" onClick={onSkip}
             className="w-full py-3 mt-1 text-[13px] font-medium text-secondary">
@@ -121,7 +131,7 @@ function StepButton({ glyph, label, onClick, gold }: {
 export function CloseButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-label="Chiudi"
-      className="text-tertiary p-1 -m-1 active:opacity-60 transition-opacity">
+      className="text-secondary w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-full active:opacity-60 transition-opacity">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeWidth="2.4" strokeLinecap="round">
         <path d="M18 6 6 18M6 6l12 12" />

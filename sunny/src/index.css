@@ -368,10 +368,6 @@ html.light .text-\[\#E6B95C\]\/80 { color: rgb(var(--c-gold) / 0.9); }
   --accent-surface: linear-gradient(150deg, #1A1714 0%, #0E0D0C 100%);
   /* Estremo caldo di --accent-surface, usato come centro degli aloni. */
   --wrapped-glow:  #1A1714;
-  /* Durata di una storia. Vive qui perché la barra di avanzamento la legge
-     come animation-duration e il timer JS come numero: un solo valore. */
-  --wrapped-ms: 15000ms;
-
   background: rgb(var(--c-bg));
   color: rgb(var(--c-primary));
 }
@@ -424,12 +420,80 @@ html.light .wrapped-shell .cta-gold-fill {
   background: radial-gradient(120% 80% at 50% 100%, var(--wrapped-glow) 0%, rgb(var(--c-bg)) 55%);
 }
 
-/* Riempimento della barra di avanzamento: è il TIMER della storia, non una
-   decorazione — riusa il keyframe growBar con la durata della storia. */
-.wrapped-bar-fill {
-  transform-origin: left;
-  animation: growBar var(--wrapped-ms) linear forwards;
+dialog.wrapped-shell {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
+
+.wrapped-feed-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.wrapped-feed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 500px;
+  min-height: calc(52px + env(safe-area-inset-top));
+  margin-inline: auto;
+  padding: env(safe-area-inset-top) 20px 0;
+  border-bottom: 1px solid rgba(var(--c-gold) / 0.18);
+}
+
+.wrapped-feed {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.wrapped-feed::-webkit-scrollbar { display: none; }
+.wrapped-feed:focus-visible { outline: 1px solid rgba(var(--c-gold) / 0.65); outline-offset: -2px; }
+
+.wrapped-feed-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding-block: 18px max(16px, env(safe-area-inset-bottom));
+}
+
+.wrapped-feed-frame {
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+  padding-inline: 20px;
+}
+
+.wrapped-feed-hint {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: rgb(var(--c-secondary));
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.wrapped-feed-hint span { color: rgb(var(--c-gold)); }
+.wrapped-feed-summary { padding-top: 0; }
 
 @media print {
   @page { size: A4; margin: 14mm; }
@@ -488,12 +552,4 @@ html.light .wrapped-shell .cta-gold-fill {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Eccezione: la barra del Wrapped NON è un'animazione decorativa, è il conto
-   alla rovescia della storia. Collassarla a un frame la mostrerebbe piena
-   subito, cioè mentirebbe su quanto tempo resta. L'avanzamento automatico
-   resta comunque interrompibile con un tocco. */
-@media (prefers-reduced-motion: reduce) {
-  .wrapped-bar-fill { animation-duration: var(--wrapped-ms) !important; }
 }
