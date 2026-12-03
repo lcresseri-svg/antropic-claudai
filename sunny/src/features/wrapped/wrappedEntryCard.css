@@ -63,3 +63,23 @@
 
 .wrapped-entry button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .wrapped-entry-open:active .wrapped-entry-arrow, .wrapped-entry-close:active { background: #e8bc70; }
+
+
+.wrapped-plan-link {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border: 1px solid #d5ab61;
+  border-radius: 12px;
+  color: #2e2016;
+  background: #f8efd9;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.wrapped-plan-link:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }

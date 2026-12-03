@@ -5,6 +5,7 @@ import type { User } from 'firebase/auth';
 import { useSettings } from '../shared/providers/settings';
 import { useTransactions } from '../shared/hooks/useTransactions';
 import { useBudget } from '../shared/hooks/useBudget';
+import { WrappedPlanLink } from '../features/wrapped/WrappedEntryCard';
 import { isAdminUser } from '../shared/featureFlags';
 import { isFeatureEnabled } from '../shared/featureRollout';
 import { isForecastV4EnabledForUser } from '../features/forecast/forecastFeatureGate';
@@ -197,6 +198,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         } />
         <Route path="/budget" element={
           <div className={page(W.wide)}>
+            <WrappedPlanLink userId={user.uid} admin={isAdminUser(user)} />
             {ui3 ? <Ui31MonthScreen user={user} transactions={tx.allTransactions} loading={tx.loading} error={tx.error} onAddScheduled={editing.openScheduledExpense} /> : enableBudget ? (
               <BudgetScreenV2
                 user={user}
@@ -331,6 +333,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         <Route path="/monthly-plan" element={
           isFeatureEnabled('monthly_plan_v2', user)
             ? <div className={page(W.wide)}>
+                <WrappedPlanLink userId={user.uid} admin={isAdminUser(user)} />
                 <MonthlyPlanScreen user={user} transactions={tx.transactions}
                   monthlyIncome={tx.monthlyIncome} monthlyInvestments={tx.monthlyInvestments} />
               </div>
