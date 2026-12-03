@@ -34,7 +34,7 @@ for(const scenario of cases){
  if(['planned','growthPlanned'].includes(mode)) assert.match(await summary.textContent(),/programmato/i);
  await summary.getByRole('button',{name:/Imposta l.obiettivo/}).click();
  await shell.getByRole('button',{name:'Aggiungi 50 euro',exact:true}).click();await shell.getByRole('button',{name:'Togli 50 euro',exact:true}).click();
- await shell.getByRole('button',{name:'Chiudi',exact:true}).click();await shell.waitFor({state:'detached'});
+ await shell.getByRole('button',{name:'Chiudi Wrapped',exact:true}).click();await shell.waitFor({state:'detached'});
  assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('light')),theme==='light');
  results.push({...scenario,status:'passed',checks:['income-copy','actual-vs-planned','valid-comparison','width','summary','navigation','goal','close']});await page.close();console.log('PASS',name);
 }

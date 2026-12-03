@@ -30,6 +30,8 @@ export interface MonthlyBudget {
   /** YYYY-MM */
   month: string;
   savingsTarget: number;
+  /** Target recorded by Wrapped for this January, preserved across plan edits. */
+  wrappedSavingsTarget?: number;
   categoryBudgets: Record<string, number>;
   incomeBudgets: Record<string, number>;
   investmentBudgets: Record<string, number>;

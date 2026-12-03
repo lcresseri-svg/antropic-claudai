@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import type { User } from 'firebase/auth';
 import type { Transaction } from '../../types';
@@ -13,17 +13,17 @@ import { buildYearWrapped } from './yearWrapped';
 import { buildWrappedJourney } from './wrappedJourney';
 import { buildWrappedEditorial } from './wrappedEditorial';
 import { WrappedEditorial } from './WrappedEditorial';
-import { WrappedGoalScreen } from './WrappedGoalScreen';
 import { markWrappedSeen } from './wrappedStorage';
 
 interface Props {
   transactions: Transaction[];
   projected: Transaction[];
   user: User;
+  getArchivedGoal: (year: number) => number | undefined;
   onSetSavingsTarget: (month: string, monthly: number) => Promise<unknown>;
 }
 
-export function WrappedScreen({ transactions, projected, user, onSetSavingsTarget }: Props) {
+export function WrappedScreen({ transactions, projected, user, getArchivedGoal, onSetSavingsTarget }: Props) {
   const { year: yearParam = '' } = useParams<{ year: string }>();
   const navigate = useNavigate();
   const { getCat, getAcc, accounts, categories, macroCategories, enableInvestments } = useSettings();
@@ -52,25 +52,17 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
     };
   }, [allowed, transactions, projected, accounts, categories, getCat, getAcc, macroCategories, enableInvestments, year, todayISO]);
 
-  const [goalOpen, setGoalOpen] = useState(false);
   const close = useCallback(() => navigate('/', { replace: true }), [navigate]);
   const onSummary = useCallback(() => {
     if (inSeason) markWrappedSeen(user.uid, year);
   }, [inSeason, user.uid, year]);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const goalRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     dialog.showModal();
     return () => dialog.close();
   }, [allowed]);
-  useLayoutEffect(() => {
-    if (!goalOpen) return;
-    if (dialogRef.current) dialogRef.current.scrollTop = 0;
-    goalRef.current?.focus({ preventScroll: true });
-  }, [goalOpen]);
-
   if (!content) return <Navigate to="/" replace />;
   const { w, data, wealth, featured } = content;
   return (
@@ -83,13 +75,10 @@ export function WrappedScreen({ transactions, projected, user, onSetSavingsTarge
           <p className="text-[14px] text-secondary mt-2 leading-relaxed">Registra qualche movimento per vedere il tuo {year} in Sunny.</p>
           <button type="button" onClick={close} className="cta-gold-fill rounded-2xl px-6 py-3 text-[14px] font-semibold mt-7">Torna alla home</button>
         </div>
-      ) : goalOpen ? (
-        <div ref={goalRef} tabIndex={-1} className="mx-auto w-full max-w-[500px] h-full outline-none">
-          <WrappedGoalScreen w={w} onClose={close} onSkip={close} onSave={monthly => onSetSavingsTarget(`${year + 1}-01`, monthly)} />
-        </div>
       ) : (
         <WrappedEditorial key={year} data={data} w={w} wealth={wealth} name={user.displayName} enableInvestments={enableInvestments}
-          featured={featured} onGoal={() => setGoalOpen(true)} onSummary={onSummary} onClose={close} />
+          featured={featured} previousGoal={getArchivedGoal(year)} nextGoal={getArchivedGoal(year + 1)}
+          onSaveGoal={monthly => onSetSavingsTarget(`${year + 1}-01`, monthly)} onSummary={onSummary} onClose={close} />
       )}
     </dialog>
   );

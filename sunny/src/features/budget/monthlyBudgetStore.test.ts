@@ -39,6 +39,15 @@ describe('canonical atomic budget repository',()=>{
     await saveMonthlyBudget(db,'u','2026-11',{...base(),month:'2026-11'},null,new Date(2026,9,10));
     expect(state.docs.get(mirror)).toBe(before);
   });
+  it('archives the Wrapped target atomically and preserves it when editing the plan',async()=>{
+    const month='2027-01', path=`users/u/budgetHistory/${month}`, now=new Date(2026,11,22);
+    state.docs.delete(path);
+    const draft={...initMonthlyBudget({month}),savingsTarget:225};
+    const saved=await saveMonthlyBudget(db,'u',month,draft,null,now,true);
+    expect(saved).toMatchObject({savingsTarget:225,wrappedSavingsTarget:225});
+    const edited=await saveMonthlyBudget(db,'u',month,{...saved,savingsTarget:300},revisionOf(saved),now);
+    expect(edited).toMatchObject({savingsTarget:300,wrappedSavingsTarget:225});
+  });
   it('initialization creates only if absent, copied metadata needs review',async()=>{
     state.docs.clear();state.docs.set('users/u/budgetHistory/2026-09',{...base(),month:'2026-09'});
     await ensureMonthlyBudget(db,'u',new Date(2026,9,10));

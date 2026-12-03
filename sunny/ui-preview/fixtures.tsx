@@ -186,9 +186,10 @@ if(params.has('pianoCase'))Object.assign(monthly,{savingsTarget:400,incomeBudget
   planningV3:{schemaVersion:1,inputsReviewedAt:1,cashInvestmentBudgets:{azioni_etf:200}}});
 const noop=()=>{};
 function useFixtureBudget(){
-  const [history,setHistory]=useState<MonthlyBudget[]>(params.has('empty')?[]:[monthly,{...monthly,month:iso(-1,1).slice(0,7)}]);
+  const [history,setHistory]=useState<MonthlyBudget[]>(params.has('empty')?[]:[monthly,{...monthly,month:iso(-1,1).slice(0,7)},
+    ...(params.has('wrappedPastGoal') ? [{...monthly,month:'2026-01',wrappedSavingsTarget:225}] : [])]);
   const [writes,setWrites]=useState(0),[conflicted,setConflicted]=useState(false);
-  const saveMonthlyBudget=async(month:string,draft:MonthlyBudget,expected:number|null)=>{
+  const saveMonthlyBudget=async(month:string,draft:MonthlyBudget,expected:number|null,archiveWrappedTarget=false)=>{
     validateMonthlyBudget(draft);
     if(params.has('slowSave'))await new Promise(r=>setTimeout(r,2500));
     if(params.has('failSave')||!navigator.onLine)throw new Error('Offline: bozza locale conservata. Riprova quando la rete è disponibile.');
@@ -198,7 +199,7 @@ function useFixtureBudget(){
       throw new Error('Il piano è stato modificato altrove. Bozza conservata.');
     }
     if(revisionOf(current)!==expected)throw new Error('Il piano è stato modificato altrove.');
-    const next={...draft,revision:(current?.revision??0)+1};
+    const next={...draft,...(archiveWrappedTarget ? {wrappedSavingsTarget:draft.savingsTarget} : {}),revision:(current?.revision??0)+1};
     setHistory(h=>[...h.filter(p=>p.month!==month),next]);setWrites(n=>n+1);return next;
   };
   return {budget,currentMonth,monthly,monthlyStatus:'confirmed',monthlySource:'manual',budgetHistory:history,hasBudget:true,showBudgetPrompt:false,

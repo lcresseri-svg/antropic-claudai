@@ -114,32 +114,67 @@ export function WrappedTimeline({ months, metric, initial = 0, onIncomeMonth }: 
 }
 
 export function WrappedDial({ value, max, onChange }: { value: number; max: number; onChange: (value: number) => void }) {
-  const update = (next: number) => onChange(Math.max(0, Math.min(max, next)));
-  function turn(event: PointerEvent<HTMLDivElement>) {
+  const drag = useRef<{ pointerId: number; angle: number | null; position: number; moved: boolean }>();
+  const [turning, setTurning] = useState(false);
+  const clamp = (amount: number) => Math.max(0, Math.min(max, amount));
+  const update = (next: number) => onChange(clamp(Math.round(next)));
+  function pointAngle(event: PointerEvent<HTMLDivElement>) {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
     const x = event.clientX - left - width / 2;
     const y = top + height / 2 - event.clientY;
-    if (Math.hypot(x, y) < width * .12) return;
-    let angle = Math.atan2(x, y) * 180 / Math.PI;
-    if (Math.abs(angle) > 160) angle = value < max / 2 ? -135 : 135;
-    update(Math.round((angle + 135) / 270 * max));
+    if (Math.hypot(x, y) < width * .19) return null;
+    return Math.atan2(x, y) * 180 / Math.PI;
   }
-  return <div className="we-dial-controls" data-local-gesture>
-    <button className="we-circle" type="button" aria-label="Diminuisci la stima di uno" disabled={value === 0} onClick={() => update(value - 1)}>−</button>
-    <div className="we-dial" style={{ '--needle': `${-135 + value / max * 270}deg` } as CSSProperties}
-      onPointerDown={event => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        turn(event);
-      }}
-      onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) turn(event); }}>
-      {Array.from({ length: 31 }, (_, i) => <i className="we-dial-mark" key={i} aria-hidden="true" data-marked={i / 30 <= value / max || undefined}
-        style={{ '--mark': `${-135 + i * 9}deg` } as CSSProperties} />)}
-      <div className="we-dial-needle" aria-hidden="true" />
-      <div className="we-dial-face" aria-hidden="true"><strong>{value}</strong><span>volte</span></div>
-      <input className="sr-only" type="range" min={0} max={max} value={value}
-        aria-label="Stima il numero di volte" aria-valuetext={times(value)} onChange={event => update(event.currentTarget.valueAsNumber)} />
+  function turn(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const angle = pointAngle(event);
+    const previous = gesture.angle;
+    gesture.angle = angle;
+    if (angle === null || previous === null) return;
+    const delta = (angle - previous + 540) % 360 - 180;
+    if (Math.abs(delta) < 1 && !gesture.moved) return;
+    gesture.moved = true;
+    gesture.position = clamp(gesture.position + delta / 270 * max);
+    update(gesture.position);
+  }
+  function release(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    if (event.type === 'pointerup' && !gesture.moved && gesture.angle !== null && Math.abs(gesture.angle) <= 135) {
+      update((gesture.angle + 135) / 270 * max);
+    }
+    drag.current = undefined;
+    setTurning(false);
+  }
+  const swept = value / max * 270;
+  return <div className="we-dial-block" data-local-gesture>
+    <div className="we-dial-controls">
+      <button className="we-circle" type="button" aria-label="Diminuisci la stima di uno" disabled={value === 0} onClick={() => update(value - 1)}>−</button>
+      <div className="we-dial" data-turning={turning || undefined}
+        style={{ '--needle': `${-135 + swept}deg`, '--swept': `${swept}deg` } as CSSProperties}
+        onPointerDown={event => {
+          if (event.button !== 0 || drag.current) return;
+          const angle = pointAngle(event);
+          if (angle === null) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { pointerId: event.pointerId, angle, position: value, moved: false };
+          setTurning(true);
+        }}
+        onPointerMove={turn}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onLostPointerCapture={release}>
+        {Array.from({ length: 31 }, (_, i) => <i className="we-dial-mark" key={i} aria-hidden="true" data-marked={i / 30 <= value / max || undefined}
+          style={{ '--mark': `${-135 + i * 9}deg` } as CSSProperties} />)}
+        <div className="we-dial-needle" aria-hidden="true" />
+        <div className="we-dial-face" aria-hidden="true"><strong>{value}</strong><span>volte</span></div>
+        <input className="sr-only" type="range" min={0} max={max} value={value}
+          aria-label="Stima il numero di volte" aria-valuetext={times(value)} onChange={event => update(event.currentTarget.valueAsNumber)} />
+      </div>
+      <button className="we-circle" type="button" aria-label="Aumenta la stima di uno" disabled={value === max} onClick={() => update(value + 1)}>+</button>
     </div>
-    <button className="we-circle" type="button" aria-label="Aumenta la stima di uno" disabled={value === max} onClick={() => update(value + 1)}>+</button>
+    <div className="we-dial-limits" aria-hidden="true"><span>0</span><span>{max}</span></div>
+    <p className="we-caption we-dial-hint">Trascina lungo l’anello, oppure usa + e −.</p>
   </div>;
 }
