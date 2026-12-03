@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { useParams, useNavigate, Navigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import type { User } from 'firebase/auth';
 import type { Transaction } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
@@ -8,7 +8,7 @@ import { todayRomeISO } from '../../shared/romeDate';
 import { useUiNoticeBlock } from '../../shared/providers/UiVersionProvider';
 import { isAdminUser } from '../../shared/featureFlags';
 import { buildWealthHistory } from '../dashboard/wealthAnalytics';
-import { canOpenWrapped, isWrappedInSeason, wrappedPeriodEnd } from './wrappedWindow';
+import { canOpenWrapped, wrappedPeriodEnd } from './wrappedWindow';
 import { buildYearWrapped } from './yearWrapped';
 import { buildWrappedJourney } from './wrappedJourney';
 import { buildWrappedEditorial } from './wrappedEditorial';
@@ -26,12 +26,12 @@ interface Props {
 export function WrappedScreen({ transactions, projected, user, getArchivedGoal, onSetSavingsTarget }: Props) {
   const { year: yearParam = '' } = useParams<{ year: string }>();
   const navigate = useNavigate();
+  const fromPlan = useLocation().state?.fromPlan;
   const { getCat, getAcc, accounts, categories, macroCategories, enableInvestments } = useSettings();
   const year = Number(yearParam);
   const now = new Date();
   const todayISO = todayRomeISO(now);
   const allowed = canOpenWrapped(year, now, { admin: isAdminUser(user) });
-  const inSeason = isWrappedInSeason(now);
   useUiNoticeBlock(allowed);
   useScrollLock(allowed);
 
@@ -52,10 +52,12 @@ export function WrappedScreen({ transactions, projected, user, getArchivedGoal, 
     };
   }, [allowed, transactions, projected, accounts, categories, getCat, getAcc, macroCategories, enableInvestments, year, todayISO]);
 
-  const close = useCallback(() => navigate('/', { replace: true }), [navigate]);
+  const close = useCallback(() => {
+    navigate(fromPlan === '/budget' || fromPlan === '/monthly-plan' ? fromPlan : '/', { replace: true });
+  }, [fromPlan, navigate]);
   const onSummary = useCallback(() => {
-    if (inSeason) markWrappedSeen(user.uid, year);
-  }, [inSeason, user.uid, year]);
+    markWrappedSeen(user.uid, year);
+  }, [user.uid, year]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;

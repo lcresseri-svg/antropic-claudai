@@ -9,15 +9,16 @@ import { wrappedPushYear } from '../../../../functions/src/domain/wrappedRelease
 const date = (day: string) => new Date(`${day}T12:00:00+01:00`);
 
 describe('finestra del Wrapped', () => {
-  it('mantiene sospesa l’apertura 2026 alle 14:00 di Roma', () => {
-    expect(wrappedSeasonYear(new Date('2026-12-03T12:59:59.999Z'))).toBeNull();
-    expect(wrappedSeasonYear(new Date('2026-12-03T13:00:00.000Z'))).toBeNull();
-    expect(canOpenWrapped(2026, new Date('2026-12-03T13:00:00.000Z'))).toBe(false);
+  it('apre il Wrapped 2026 alle 20:00 ora di Roma', () => {
+    expect(wrappedSeasonYear(new Date('2026-12-03T18:59:59.999Z'))).toBeNull();
+    expect(wrappedSeasonYear(new Date('2026-12-03T19:00:00.000Z'))).toBe(2026);
+    expect(canOpenWrapped(2026, new Date('2026-12-03T18:59:59.999Z'))).toBe(false);
+    expect(canOpenWrapped(2026, new Date('2026-12-03T19:00:00.000Z'))).toBe(true);
   });
   it('si apre il 20 dicembre e resta aperto fino al 31', () => {
     expect(isWrappedInSeason(date('2027-12-19'))).toBe(false);
     expect(isWrappedInSeason(date('2027-12-20'))).toBe(true);
-    expect(isWrappedInSeason(date('2026-12-25'))).toBe(false);
+    expect(isWrappedInSeason(date('2026-12-25'))).toBe(true);
     expect(isWrappedInSeason(new Date('2027-12-31T22:59:59Z'))).toBe(true);
     expect(isWrappedInSeason(new Date('2027-12-31T23:00:00Z'))).toBe(false);
     expect(isWrappedInSeason(date('2026-06-20'))).toBe(false);
@@ -59,9 +60,10 @@ describe('canOpenWrapped', () => {
 });
 
 describe('orario della notifica Wrapped', () => {
-  it('non annuncia un’edizione 2026 sospesa il 3 o il 20 dicembre', () => {
-    expect(wrappedPushYear(new Date('2026-12-03T12:59:59Z'))).toBeNull();
-    expect(wrappedPushYear(new Date('2026-12-03T13:00:00Z'))).toBeNull();
+  it('annuncia il 2026 solo nel minuto del lancio', () => {
+    expect(wrappedPushYear(new Date('2026-12-03T18:59:59Z'))).toBeNull();
+    expect(wrappedPushYear(new Date('2026-12-03T19:00:00Z'))).toBe(2026);
+    expect(wrappedPushYear(new Date('2026-12-03T19:01:00Z'))).toBeNull();
     expect(wrappedPushYear(new Date('2026-12-20T08:00:00Z'))).toBeNull();
   });
 

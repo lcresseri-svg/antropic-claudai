@@ -18,6 +18,7 @@ import { LoginScreen } from './shared/components/LoginScreen';
 import { BudgetSetupBanner } from './features/budget/BudgetSetupBanner';
 import { RecapPrompt } from './features/recap/RecapPrompt';
 import { useUiRouteFocus } from './shared/hooks/useUiRouteFocus';
+import { isAdminUser } from './shared/featureFlags';
 import { isFeatureEnabled } from './shared/featureRollout';
 import { TransactionModal } from './features/transactions/TransactionModal';
 import { SeriesDetailSheet } from './features/transactions/SeriesDetailSheet';
@@ -325,7 +326,7 @@ function Main({ user, onLogOut, onDeleteAccount }: {
         />
 
         {!location.pathname.startsWith('/wrapped/') && (
-          <WrappedEntryCard key={user.uid} userId={user.uid} transactions={tx.transactions} projected={editing.projected}
+          <WrappedEntryCard key={user.uid} userId={user.uid} admin={isAdminUser(user)} transactions={tx.transactions} projected={editing.projected}
             onOpen={year => navigate(`/wrapped/${year}`)} />
         )}
 

@@ -3,19 +3,22 @@ import { WRAPPED_2026_LAUNCH_ENABLED, WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR } f
 import { Transaction } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
 import { ArcLogo } from '../../shared/components/ArcLogo';
-import { wrappedSeasonYear } from './wrappedWindow';
+import { Link, useLocation } from 'react-router-dom';
+import { canOpenWrapped, wrappedSeasonYear } from './wrappedWindow';
 import { buildYearWrapped } from './yearWrapped';
-import { markEntryDismissed, shouldShowWrappedEntry } from './wrappedStorage';
+import { isWrappedSeen, markEntryDismissed, shouldShowWrappedEntry } from './wrappedStorage';
 import { todayRomeISO } from '../../shared/romeDate';
+import './wrappedEntryCard.css';
 
 interface Props {
   transactions: Transaction[];
   projected: Transaction[];
   userId: string;
+  admin?: boolean;
   onOpen: (year: number) => void;
 }
 
-export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Props) {
+export function WrappedEntryCard({ transactions, projected, userId, admin = false, onOpen }: Props) {
   const { getCat, getAcc, macroCategories } = useSettings();
   const [dismissedYear, setDismissedYear] = useState<number>();
   const [now, setNow] = useState(() => new Date());
@@ -37,7 +40,8 @@ export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Pr
   }, []);
 
   const todayISO = todayRomeISO(now);
-  const year = wrappedSeasonYear(now);
+  const adminPreview = admin && todayISO === todayRomeISO(new Date(WRAPPED_LAUNCH_AT)) && now.getTime() < WRAPPED_LAUNCH_AT;
+  const year = adminPreview ? WRAPPED_LAUNCH_YEAR : wrappedSeasonYear(now);
   const visible = year !== null && dismissedYear !== year && shouldShowWrappedEntry(userId, year);
 
   const w = useMemo(
@@ -50,26 +54,38 @@ export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Pr
   if (!visible || year === null || (year !== WRAPPED_LAUNCH_YEAR && !w?.hasEnough)) return null;
 
   const dismiss = () => {
-    markEntryDismissed(userId, year);
+    if (!adminPreview) markEntryDismissed(userId, year);
     setDismissedYear(year);
   };
 
   return (
-    <aside aria-label="Sunny Wrapped" data-liquid-preserve className="accent-card shrink-0 rounded-[18px] shadow-elev-1 p-3.5 mx-4 md:mx-8 my-2 animate-rise-in">
-      <div className="flex items-center gap-3">
-        <span className="w-9 h-9 rounded-xl flex items-center justify-center text-gold flex-none"
-          style={{ background: 'rgba(var(--c-gold) / 0.14)' }}><ArcLogo size={19} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="label-caps text-gold">Sunny Wrapped</p>
-          <h2 className="text-[17px] font-bold text-primary leading-snug mt-0.5">È pronto il tuo Wrapped</h2>
-        </div>
-        <button type="button" onClick={dismiss} aria-label="Più tardi"
-          className="w-11 h-11 flex-none rounded-full text-secondary text-[22px]">×</button>
-      </div>
-      <button type="button" onClick={() => onOpen(year)}
-        className="cta-gold-fill min-h-[44px] mt-2.5 rounded-xl px-4 py-2 text-[13.5px] font-semibold active:opacity-90 transition-opacity">
-        Guarda il tuo {year}
+    <aside aria-label="Sunny Wrapped" data-liquid-preserve className="wrapped-entry mx-4 md:mx-8 my-2">
+      <button className="wrapped-entry-open" type="button" onClick={() => onOpen(year)}
+        aria-label={`Apri Sunny Wrapped ${year}`}>
+        <span className="wrapped-entry-icon"><ArcLogo size={23} /></span>
+        <span className="wrapped-entry-copy">
+          <span className="wrapped-entry-kicker">Sunny Wrapped {year}</span>
+          <strong>{adminPreview ? 'Apri l’anteprima admin' : 'Il tuo anno in Sunny è qui.'}</strong>
+        </span>
+        <span className="wrapped-entry-arrow" aria-hidden="true">→</span>
       </button>
+      <button className="wrapped-entry-close" type="button" onClick={dismiss} aria-label="Chiudi il banner Wrapped">×</button>
     </aside>
+  );
+}
+
+
+export function WrappedPlanLink({ userId, admin }: { userId: string; admin: boolean }) {
+  const { pathname } = useLocation();
+  const now = new Date();
+  const year = Number(todayRomeISO(now).slice(0, 4));
+  if (!isWrappedSeen(userId, year) || !canOpenWrapped(year, now, { admin })) return null;
+
+  return (
+    <Link className="wrapped-plan-link" to={`/wrapped/${year}`} state={{ fromPlan: pathname }}>
+      <ArcLogo size={19} />
+      <span>Rivedi Sunny Wrapped {year}</span>
+      <span aria-hidden="true">→</span>
+    </Link>
   );
 }
