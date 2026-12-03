@@ -22,7 +22,7 @@ async function navigate(page, path) {
 }
 
 try {
-  const page = await open('ui=3&wrappedSpending=rich', new Date('2026-12-03T12:59:58Z'));
+  const page = await open('ui=3&wrappedSpending=rich', new Date('2026-12-03T18:59:58Z'));
   const launch = page.getByRole('complementary', { name: 'Sunny Wrapped', exact: true });
   assert.equal(await launch.count(), 0);
   await navigate(page, '/wrapped/2026?notif=1');
@@ -31,17 +31,22 @@ try {
   await navigate(page, '/transactions');
   assert.equal(await launch.count(), 0);
   await page.clock.runFor(1999);
+  const openButton = launch.getByRole('button', { name: 'Apri Sunny Wrapped 2026', exact: true });
+  await openButton.waitFor();
+  await openButton.click();
+  await page.locator('[data-wrapped-panel="cover"]').waitFor();
+  await page.getByRole('button', { name: 'Chiudi Wrapped', exact: true }).click();
+  await launch.getByRole('button', { name: 'Chiudi il banner Wrapped', exact: true }).click();
   assert.equal(await launch.count(), 0);
   await navigate(page, '/wrapped/2026?notif=1');
-  await page.waitForURL('**/');
-  assert.equal(await page.locator('dialog.wrapped-shell[open]').count(), 0);
+  await page.locator('[data-wrapped-panel="cover"]').waitFor();
   await page.close();
 
   const later = await open('ui=2&wrappedSpending=rich', new Date('2027-12-21T13:00:00Z'));
-  await later.getByRole('button', { name: 'Guarda il tuo 2027' }).click();
+  await later.getByRole('button', { name: 'Apri Sunny Wrapped 2027' }).click();
   await later.locator('[data-wrapped-panel="cover"]').waitFor();
   await later.close();
-  console.log('PASS: edizione 2026 sospesa alle 14:00, banner assente, link diretto chiuso e finestre successive attive.');
+  console.log('PASS: Wrapped 2026 apre alle 20:00, banner e deep link aprono il Reel, finestre successive attive.');
 } finally {
   await browser.close();
 }

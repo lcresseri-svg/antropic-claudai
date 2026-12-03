@@ -411,7 +411,7 @@ export const sendYearWrapped = onSchedule(
         }
 
         try {
-          await sendToUser(userId, 'È pronto il tuo Wrapped ✦', 'Il tuo anno in Sunny ti aspetta. Tocca per aprirlo.',
+          await sendToUser(userId, `Il tuo Sunny Wrapped ${year} è qui ✦`, 'Un anno di scelte, abitudini e sorprese. Tocca per scoprire il tuo.',
             'monthly', `wrapped-${year}`, `wrapped/${year}`);
         } catch (error) {
           await delivery.delete();

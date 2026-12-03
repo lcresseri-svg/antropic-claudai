@@ -1,0 +1,65 @@
+.wrapped-entry {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid #d5ab61;
+  border-radius: 17px;
+  color: #2e2016;
+  background: linear-gradient(110deg, #f8efd9 13%, #f2d18a 100%);
+}
+
+.wrapped-entry-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 5px 9px 11px;
+  color: inherit;
+  text-align: left;
+  border-radius: 16px;
+}
+
+.wrapped-entry-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #422d20;
+}
+
+.wrapped-entry-copy { flex: 1; min-width: 0; }
+.wrapped-entry-copy strong { display: block; font-size: 15px; line-height: 1.18; }
+.wrapped-entry-kicker {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.wrapped-entry-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #ab7945;
+  border-radius: 50%;
+  font-size: 17px;
+}
+
+.wrapped-entry-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: inherit;
+  font-size: 21px;
+}
+
+.wrapped-entry button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.wrapped-entry-open:active .wrapped-entry-arrow, .wrapped-entry-close:active { background: #e8bc70; }

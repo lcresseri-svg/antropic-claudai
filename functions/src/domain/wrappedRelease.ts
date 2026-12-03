@@ -1,13 +1,13 @@
 export const WRAPPED_TIME_ZONE = 'Europe/Rome';
 export const WRAPPED_LAUNCH_YEAR = 2026;
-export const WRAPPED_2026_LAUNCH_ENABLED = false;
-export const WRAPPED_LAUNCH_AT = Date.parse('2026-12-03T14:00:00+01:00');
+export const WRAPPED_2026_LAUNCH_ENABLED = true;
+export const WRAPPED_LAUNCH_AT = Date.parse('2026-12-03T20:00:00+01:00');
 export const WRAPPED_OPEN_DAY = 20;
 
 // Cloud Scheduler has one cron per job. The slot check selects the launch
 // this year and the usual December slot for later editions.
 export const WRAPPED_PUSH_SCHEDULE = WRAPPED_2026_LAUNCH_ENABLED
-  ? `0 9,14 3,${WRAPPED_OPEN_DAY} 12 *`
+  ? `0 9,20 3,${WRAPPED_OPEN_DAY} 12 *`
   : `0 9 ${WRAPPED_OPEN_DAY} 12 *`;
 
 const romeClock = new Intl.DateTimeFormat('sv-SE', {
