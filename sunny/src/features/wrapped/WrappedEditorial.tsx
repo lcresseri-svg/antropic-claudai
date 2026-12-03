@@ -10,29 +10,36 @@ import type { WrappedStoryId, YearWrapped } from './yearWrapped';
 import './wrappedEditorial.css';
 
 const chapters = [
-  { id: 'cover', label: 'Copertina', theme: 'sun' },
-  { id: 'macro', label: 'Macroaree', theme: 'blue' },
-  { id: 'category', label: 'Categorie più costose', theme: 'cream' },
-  { id: 'first', label: 'Prima spesa', theme: 'green' },
-  { id: 'largest', label: 'Spesa più costosa', theme: 'pink' },
-  { id: 'costs', label: 'Spese più costose', theme: 'green' },
-  { id: 'expenses', label: 'Uscite mese per mese', theme: 'blue' },
-  { id: 'habit', label: 'Una spesa che ritorna', theme: 'pink' },
-  { id: 'recurring', label: 'Spese più ricorrenti', theme: 'burgundy' },
-  { id: 'income', label: 'Totale entrate', theme: 'sun' },
-  { id: 'incomeMonths', label: 'Mesi con più entrate', theme: 'green' },
-  { id: 'investment', label: 'Investimenti', theme: 'blue' },
-  { id: 'worth', label: 'Patrimonio', theme: 'night' },
-  { id: 'summary', label: 'Riepilogo', theme: 'sun' },
+  { id: 'cover', theme: 'sun' },
+  { id: 'macro-prompt', theme: 'cream' }, { id: 'macro-answer', theme: 'cream' }, { id: 'macro', theme: 'cream' },
+  { id: 'category-prompt', theme: 'honey' }, { id: 'category-answer', theme: 'honey' }, { id: 'category', theme: 'honey' },
+  { id: 'first', theme: 'cream' }, { id: 'largest', theme: 'cream' }, { id: 'costs', theme: 'cream' },
+  { id: 'expenses', theme: 'honey' }, { id: 'habit', theme: 'honey' }, { id: 'recurring', theme: 'honey' },
+  { id: 'income-prompt', theme: 'sage' }, { id: 'income-answer', theme: 'sage' }, { id: 'income', theme: 'sage' }, { id: 'incomeMonths', theme: 'sage' },
+  { id: 'investment', theme: 'sage' }, { id: 'worth', theme: 'sage' }, { id: 'summary', theme: 'sun' },
 ] as const;
 type Chapter = typeof chapters[number]['id'];
+type Quiz = 'macro' | 'category' | 'income';
+
 type Detail = { title: string; caption?: string; amount?: number; rows?: WrappedMovement[] };
 type Ranking = { key: string; label: string; value: string; open: () => void };
-const initialAnswers = { category: undefined as string | undefined, first: false, habit: false, guess: 10 };
+const initialAnswers: { first: boolean; habit: boolean; guess: number } & Partial<Record<Quiz, number>> = { first: false, habit: false, guess: 10 };
 
 function ChapterTitle({ label, children }: { label: string; children: ReactNode }) {
   return <><p className="we-kicker">{label}</p><h2 data-heading tabIndex={-1}>{children}</h2></>;
 }
+function ReelQuestion({ label, question, joke, choices, onChoose }: {
+  label: string; question: string; joke: string; choices: string[]; onChoose: (choice: number) => void;
+}) {
+  return <><ChapterTitle label={label}>{question}</ChapterTitle><p className="we-lede">{joke}</p>
+    <div className="we-choices">{choices.map((choice, i) => <button key={i} type="button" className="we-choice"
+      onClick={() => onChoose(i)} style={{ '--i': i } as CSSProperties}>
+      <span aria-hidden="true">{'ABC'[i]}</span><strong>{choice}</strong><span aria-hidden="true">›</span>
+    </button>)}</div>
+    <p className="we-swipe">Scorri per la risposta <span aria-hidden="true">↓</span></p>
+  </>;
+}
+
 function Amount({ value, sign = false }: { value: number; sign?: boolean }) {
   const text = formatCurrency(value, { sign });
   return <p className="we-amount" data-compact={text.length > 12 || undefined}>{text}</p>;
@@ -85,15 +92,14 @@ interface Props {
 
 export function WrappedEditorial({ data, w, wealth, name, enableInvestments, featured, onClose, onGoal, onSummary }: Props) {
   const [chapter, setChapter] = useState<Chapter>('cover');
-  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  const [cycle, setCycle] = useState(0);
   const [answers, setAnswers] = useState(initialAnswers);
   const [selectedMacro, setSelectedMacro] = useState<string | null | undefined>();
   const [incomeView, setIncomeView] = useState<'ranking' | 'timeline'>('ranking');
   const [detailTrail, setDetailTrail] = useState<Detail[]>([]);
-  const [showIndex, setShowIndex] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
-  const menu = useRef<HTMLDialogElement>(null);
-  const touch = useRef<{ x: number; y: number }>();
+  const shell = useRef<HTMLElement>(null);
+  const frame = useRef<number>();
   const firstName = name?.trim().split(/\s+/)[0];
   const first = data.expenses[0];
   const largest = data.expenseRanking[0];
@@ -101,36 +107,64 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
   const bestIncome = data.incomeRanking[0];
   const from = wealth[0], to = wealth[wealth.length - 1];
   const hasWorth = wealth.length >= 2 && w.realizedCount > 0;
+  const hasMacro = data.macroAreas.some(area => area.id !== null);
   const available: Record<Chapter, boolean> = {
-    cover: true, macro: data.macroAreas.some(area => area.id !== null), category: data.categories.length > 0,
+    cover: true,
+    'macro-prompt': hasMacro && data.macroAreas.length >= 2, 'macro-answer': hasMacro, macro: hasMacro,
+    'category-prompt': data.categories.length >= 2, 'category-answer': data.categories.length > 0, category: data.categories.length > 0,
     first: !!first, largest: !!largest && data.expenses.length > 1, costs: data.expenseRanking.length > 1,
     expenses: data.months.some(month => month.expense > 0), habit: !!habit, recurring: !!habit,
-    income: data.incomeTotal > 0, incomeMonths: !!bestIncome, investment: !!data.investment,
-    worth: hasWorth, summary: true,
+    'income-prompt': data.incomeRanking.length >= 2, 'income-answer': !!bestIncome, income: data.incomeTotal > 0, incomeMonths: !!bestIncome,
+    investment: !!data.investment, worth: hasWorth, summary: true,
   };
   const visible = chapters.filter(item => available[item.id]);
-  const index = Math.max(0, visible.findIndex(item => item.id === chapter));
-  const active = visible[index];
+  const active = visible.find(item => item.id === chapter) ?? visible[0];
+  const index = visible.indexOf(active);
   const isSummary = active.id === 'summary';
-  useEffect(() => { if (isSummary) onSummary(); }, [isSummary, onSummary]);
-  useLayoutEffect(() => {
-    const view = viewport.current;
-    if (!view) return;
-    view.scrollTop = 0;
-    view.querySelector<HTMLElement>('[data-heading]')?.focus({ preventScroll: true });
-  }, [active.id, answers.category, answers.first, answers.habit]);
-  useLayoutEffect(() => {
-    const dialog = menu.current;
-    if (!dialog || !showIndex) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [showIndex]);
 
-  function go(i: number) {
-    if (!visible[i]) return;
-    setDirection(i >= index ? 'next' : 'prev');
-    setChapter(visible[i].id);
+  useEffect(() => { if (isSummary) onSummary(); }, [isSummary, onSummary]);
+  useEffect(() => () => { if (frame.current !== undefined) cancelAnimationFrame(frame.current); }, []);
+  useLayoutEffect(() => {
+    if (!shell.current) return;
+    const root = document.documentElement;
+    const previousColor = root.style.getPropertyValue('--wrapped-status-color');
+    const color = getComputedStyle(shell.current).getPropertyValue('--we-paper').trim();
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = color;
+    document.head.prepend(meta);
+    root.style.setProperty('--wrapped-status-color', color);
+    return () => {
+      meta.remove();
+      if (previousColor) root.style.setProperty('--wrapped-status-color', previousColor);
+      else root.style.removeProperty('--wrapped-status-color');
+    };
+  }, [active.theme]);
+
+  function syncChapter() {
+    if (frame.current !== undefined) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined;
+      const view = viewport.current;
+      if (!view) return;
+      const center = view.scrollTop + view.clientHeight / 2;
+      for (const panel of Array.from(view.children) as HTMLElement[]) {
+        if (center < panel.offsetTop + panel.offsetHeight) {
+          setChapter(panel.dataset.wrappedPanel as Chapter);
+          break;
+        }
+      }
+    });
   }
+
+  function go(id: Chapter, restart = false) {
+    const view = viewport.current;
+    const panel = view?.querySelector<HTMLElement>(`[data-wrapped-panel="${id}"]`);
+    if (!view || !panel) return;
+    panel.querySelector<HTMLElement>('[data-heading]')?.focus({ preventScroll: true });
+    view.scrollTo({ top: panel.offsetTop, behavior: restart || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+
   function open(detail: Detail) { setDetailTrail(trail => [...trail, detail]); }
   function openMovement(row: WrappedMovement) {
     open({ title: row.label, amount: row.amount, caption: [wrappedDate(row.date), row.category, row.account].filter(Boolean).join(' · ') });
@@ -142,31 +176,57 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
   function openIncomeMonth(month: WrappedEditorialMonth) {
     open({ title: `Entrate di ${month.label.toLowerCase()}`, amount: month.income, rows: month.incomeRows });
   }
-  const choose = (choice: string) => setAnswers(current => ({ ...current, category: choice }));
+  const choose = (quiz: Quiz, choice: number) => {
+    setAnswers(current => ({ ...current, [quiz]: choice }));
+    go(`${quiz}-answer`);
+  };
   const revealFirst = () => setAnswers(current => ({ ...current, first: true }));
   const revealHabit = () => setAnswers(current => ({ ...current, habit: true }));
 
-  let action = { text: 'Continua', run: () => go(index + 1) };
-  if (active.id === 'cover') action = { ...action, text: 'Inizia' };
-  if (active.id === 'category' && data.categories.length >= 2 && answers.category === undefined) action = { text: 'Mostra la risposta', run: () => choose('') };
-  if (active.id === 'first' && !answers.first) action = { text: 'Gira lo scontrino', run: revealFirst };
-  if (active.id === 'habit' && !answers.habit) action = { text: 'Scopri il numero', run: revealHabit };
-  if (isSummary) action = { text: 'Ricomincia', run: () => { setAnswers(initialAnswers); setSelectedMacro(undefined); setIncomeView('ranking'); go(0); } };
+  function quizChoices(quiz: Quiz) {
+    const labels = quiz === 'macro' ? data.macroAreas.map(area => area.label)
+      : quiz === 'category' ? data.categories.map(category => category.label)
+      : data.incomeRanking.map(month => month.label);
+    return labels.slice(0, 3).map((label, rank) => ({ label, rank }))
+      .sort((a, b) => ((a.rank + w.year + labels.length) % 3) - ((b.rank + w.year + labels.length) % 3));
+  }
 
-  function renderChapter() {
-    switch (active.id) {
+  function renderQuestion(quiz: Quiz, label: string, question: string, joke: string) {
+    const choices = quizChoices(quiz);
+    return <ReelQuestion label={label} question={question} joke={joke} choices={choices.map(choice => choice.label)}
+      onChoose={choice => choose(quiz, choices[choice].rank)} />;
+  }
+
+  function reaction(quiz: Quiz) {
+    const answer = answers[quiz];
+    if (answer === undefined) return null;
+    const label = quizChoices(quiz).find(choice => choice.rank === answer)?.label;
+    return <p className="we-caption">{answer === 0 ? 'Ci hai preso. Il conto conferma sotto giuramento.'
+      : `Avevi puntato su «${label}». Ottima arringa, ma gli estratti conto avevano altro da dire.`}</p>;
+  }
+
+  function renderChapter(id: Chapter) {
+    switch (id) {
       case 'cover': {
         return <>
           <div className="we-cover-title" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><b /></div>
           <div className="we-cover-ink"><ChapterTitle label={to ? `1° gennaio — ${wrappedDate(to.date)}` : `Edizione ${w.year}`}><em>Il tuo</em><strong>{w.year}.</strong></ChapterTitle></div>
-          <p className="we-cover-line">{firstName ? `${firstName}, ecco dov’è finito un anno.` : 'Un anno di cose che valgono la pena di ricordare.'}</p>
+          <p className="we-cover-line">{firstName ? `${firstName}, ecco dov’è finito un anno.` : 'Un anno di cose che valgono la pena di ricordare.'}<span className="we-swipe">Scorri verso l’alto <span aria-hidden="true">↓</span></span></p>
         </>;
+      }
+      case 'macro-prompt':
+        return renderQuestion('macro', 'Macroaree', 'Chi si è mangiato la fetta più grande?', 'Tutti i sospettati avevano accesso al portafoglio.');
+      case 'macro-answer': {
+        const top = data.macroAreas[0];
+        return <><ChapterTitle label="Il verdetto">{top.label}</ChapterTitle>
+          <p className="we-amount">{Math.round(top.share * 100)}%</p>
+          <p className="we-lede">Di ogni 100 € di spesa, {Math.round(top.share * 100)} sono finiti qui. Il resto si è dovuto dividere le briciole.</p>
+          {reaction('macro')}<p className="we-swipe">Scorri per aprire tutte le macroaree <span aria-hidden="true">↓</span></p></>;
       }
       case 'macro': {
         const macro = data.macroAreas.find(area => area.id === selectedMacro) ?? data.macroAreas[0];
-        const top = data.macroAreas[0];
-        return <><ChapterTitle label="Dove sono andate le uscite">Prima, da <em>lontano.</em></ChapterTitle>
-          <p className="we-lede">«{top.label}» si è presa {Math.round(top.share * 100)} € su ogni 100 € di spese registrate.</p>
+        return <><ChapterTitle label="Dove sono andate le uscite">Apriamo il <em>fascicolo.</em></ChapterTitle>
+          <p className="we-caption">Tocca una macroarea per vedere le sue categorie.</p>
           <div className="we-macros" aria-label="Macroaree di spesa">{data.macroAreas.map((area, i) => <button key={area.id ?? ''} type="button"
             style={{ '--share': `${area.share * 100}%`, '--i': i } as CSSProperties} aria-pressed={macro.id === area.id} onClick={() => setSelectedMacro(area.id)}>
             <span>{area.label}</span><strong>{Math.round(area.share * 100)}%</strong>
@@ -177,36 +237,26 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
           }))} />
         </>;
       }
-      case 'category': {
+      case 'category-prompt':
+        return renderQuestion('category', 'Zoom sulle categorie', 'Dove hai speso di più?', 'Scegli d’istinto. La memoria ha un suo sistema contabile.');
+      case 'category-answer': {
         const winner = data.categories[0];
-        if (data.categories.length >= 2 && answers.category === undefined) {
-          const options = data.categories.slice(0, 3);
-          const rotation = (Math.abs(Math.round(data.expenseTotal * 100)) + w.year) % options.length;
-          const choices = [...options.slice(rotation), ...options.slice(0, rotation)];
-          return <><ChapterTitle label="Zoom sulle categorie">Dove hai speso di più?</ChapterTitle><div className="we-choices">
-            {choices.map((category, i) => <button key={category.id} type="button" onClick={() => choose(category.id)} className="we-choice" style={{ '--i': i } as CSSProperties}>
-              <span aria-hidden="true">{'ABC'[i]}</span><strong>{category.label}</strong><span aria-hidden="true">›</span>
-            </button>)}
-          </div></>;
-        }
-        const chosen = data.categories.find(category => category.id === answers.category);
-        const result = chosen?.id === winner.id ? 'Ci hai preso.' : chosen ? `Avevi scelto «${chosen.label}».` : '';
         const line = /affitt|\bcasa\b/i.test(winner.label) ? 'Casa si è fatta sentire anche quando eri fuori.'
           : /viagg|vacanz/i.test(winner.label) ? 'Il budget ha fatto il check-in prima di te.'
-          : `Circa ${Math.round(winner.share * 100)} € su ogni 100 € di uscite sono finiti qui.`;
-        return <div className="we-reveal" key="category-reveal" aria-live="polite">
-          <ChapterTitle label={data.categories.length >= 5 ? 'Le 5 categorie per spesa' : 'Le categorie per spesa'}>{winner.label}</ChapterTitle>
-          <Amount value={winner.total} /><p className="we-lede">{line}</p>
+          : 'La concorrenza si è presentata. Gli scontrini hanno deciso.';
+        return <><ChapterTitle label="La categoria al primo posto">{winner.label}</ChapterTitle>
+          <Amount value={winner.total} /><p className="we-lede">{line}</p>{reaction('category')}
+          <p className="we-swipe">Scorri per il resto della classifica <span aria-hidden="true">↓</span></p></>;
+      }
+      case 'category':
+        return <><ChapterTitle label="Uscite per categoria">La <em>classifica.</em></ChapterTitle>
           <RankList items={data.categories.slice(0, 5).map(category => ({
             key: category.id, label: category.label, value: formatCurrency(category.total), open: () => openCategory(category),
-          }))} />
-          {result && <p className="we-caption">{result}</p>}
-        </div>;
-      }
+          }))} /></>;
       case 'first': {
         const joke = /caff[eè]/i.test(first.label) ? 'Anno nuovo, solito bancone.'
           : /tren|bus|metro/i.test(first.label) ? `Il ${w.year} è partito con un posto prenotato.`
-          : `Il ${w.year} di Sunny è iniziato così, il ${wrappedDate(first.date)}.`;
+          : `Il ${wrappedDate(first.date)} il conto ha inaugurato la stagione degli scontrini.`;
         return <><ChapterTitle label="La prima spesa">{answers.first ? <>Eri <em>qui.</em></> : <>Da dove è <em>cominciato?</em></>}</ChapterTitle>
           <div className="we-flip" data-turned={answers.first || undefined}><div className="we-flip-inner">
             <button type="button" className="we-receipt we-receipt-back" onClick={revealFirst} aria-hidden={answers.first || undefined} tabIndex={answers.first ? -1 : 0}>
@@ -227,14 +277,14 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
       }
       case 'costs':
         return <><ChapterTitle label={data.expenseRanking.length === 5 ? 'Le 5 spese più costose' : 'Le spese più costose'}>Il podio <em>aveva compagnia.</em></ChapterTitle>
-          <p className="we-lede">Sfoglia gli scontrini, dal più costoso.</p><WrappedReceiptDeck rows={data.expenseRanking} onOpen={openMovement} /></>;
+          <p className="we-lede">Il podio costava già abbastanza. Eppure ne sono arrivati altri. Sfoglia gli scontrini.</p><WrappedReceiptDeck rows={data.expenseRanking} onOpen={openMovement} /></>;
       case 'expenses':
         return <><ChapterTitle label="Uscite · Mesi conclusi">Mese per <em>mese.</em></ChapterTitle>
           <WrappedTimeline months={data.months} metric="expense" initial={Math.max(0, data.months.findIndex(month => month.key === w.peakMonth?.key))} /></>;
       case 'habit': {
         if (!answers.habit) return <><ChapterTitle label="Una spesa che ritorna">Quante volte hai segnato «{habit.description}»?</ChapterTitle>
           <WrappedDial value={answers.guess} max={Math.max(30, Math.ceil(habit.count * 1.5 / 10) * 10)}
-            onChange={guess => setAnswers(previous => ({ ...previous, guess }))} /><p className="we-caption">Gira la ghiera per fare la tua stima.</p></>;
+            onChange={guess => setAnswers(previous => ({ ...previous, guess }))} /><p className="we-caption">Gira la ghiera per fare la tua stima.</p><button className="we-puck" type="button" onClick={revealHabit}>Scopri il numero</button></>;
         const joke = /caff[eè]/i.test(habit.description) ? 'A questo punto il barista poteva ordinare al posto tuo.'
           : habit.months >= 5 ? 'A forza di ritrovarla, poteva entrare in agenda.' : 'Una comparsa con più di una scena.';
         return <div className="we-reveal" key="habit-reveal" aria-live="polite"><ChapterTitle label="La spesa che tornava">«{habit.description}»</ChapterTitle>
@@ -252,6 +302,12 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
               rows: data.expenses.filter(row => ids.has(row.id)) });
           } }))} />
         </>;
+      case 'income-prompt':
+        return renderQuestion('income', 'Entrate · Mesi conclusi', 'Quando il conto ha fatto festa?', 'Uno di questi mesi ha incassato più degli altri. Gli invitati: stipendio, bonifici e qualche comparsa.');
+      case 'income-answer':
+        return <><ChapterTitle label="Il mese con più entrate">{bestIncome.label}</ChapterTitle>
+          <Amount value={bestIncome.income} /><p className="we-lede">Il conto ha letto la notifica del bonifico due volte. Per sicurezza.</p>
+          {reaction('income')}<p className="we-swipe">Scorri per vedere da dove sono arrivate <span aria-hidden="true">↓</span></p></>;
       case 'income': {
         const monthAverage = data.months.length ? data.months.reduce((sum, month) => sum + month.income, 0) / data.months.length : null;
         const comparison = w.incomeComparison;
@@ -276,7 +332,7 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
       case 'investment': {
         const investment = data.investment!;
         return <><ChapterTitle label="Investimenti registrati">Soldi in <em>missione.</em></ChapterTitle><Amount value={investment.net} sign />
-          <p className="we-lede">Versamenti netti. {investment.activeMonths > 0 && `Hai versato in ${investment.activeMonths} ${investment.activeMonths === 1 ? 'mese' : 'mesi'}.`}</p>
+          <p className="we-lede">Versamenti netti. Il capitale ha preso servizio. {investment.activeMonths > 0 && `Hai versato in ${investment.activeMonths} ${investment.activeMonths === 1 ? 'mese' : 'mesi'}.`}</p>
           <dl className="we-facts"><div><dt>Versati</dt><dd>{formatCurrency(investment.deposits)}</dd></div><div><dt>Prelevati</dt><dd>{formatCurrency(investment.withdrawals)}</dd></div></dl>
           {data.months.some(month => month.deposits || month.withdrawals) && <><p className="we-caption">Mesi conclusi</p><WrappedTimeline months={data.months} metric="invest" initial={Math.max(0, data.months.findIndex(month => month.deposits || month.withdrawals))} /></>}
         </>;
@@ -303,48 +359,37 @@ export function WrappedEditorial({ data, w, wealth, name, enableInvestments, fea
             <p>Flusso netto del periodo{w.hasPlanned && ", compreso il programmato"} · {formatCurrency(w.saved, { sign: true })}</p>
             {w.hasPlanned && <p>La scheda, quando indica il programmato, comprende anche i movimenti previsti.</p>}
           </details>
-          <button className="we-puck" type="button" onClick={onGoal}>Imposta l’obiettivo {w.year + 1}</button></>;
+          <div className="we-summary-actions"><button className="we-puck" type="button" onClick={onGoal}>Imposta l’obiettivo {w.year + 1}</button>
+            <button className="we-puck" type="button" onClick={() => { setAnswers(initialAnswers); setSelectedMacro(undefined); setIncomeView('ranking'); setCycle(value => value + 1); go('cover', true); }}>Ricomincia</button></div></>;
     }
   }
   const detail = detailTrail[detailTrail.length - 1];
-  return <main className="we-shell" data-theme={active.id === 'category' && answers.category !== undefined ? 'burgundy' : active.theme}
-    data-chapter={active.id} onKeyDown={event => {
-      if (event.defaultPrevented || event.target instanceof Element && event.target.closest('button,input,summary,[data-local-gesture],.we-sheet')) return;
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-        event.preventDefault(); go(index + (event.key === 'ArrowRight' ? 1 : -1));
-      }
-    }}>
+  return <main ref={shell} className="we-shell" data-theme={active.theme} data-chapter={active.id}>
     <header className="we-header">
-      <div className="we-progress" aria-hidden="true">{visible.map((item, i) => <i key={item.id} data-progress={i === index ? 'current' : i < index ? 'past' : 'next'} />)}</div>
       <div className="we-top"><div><ArcLogo size={23} /><span>Sunny Wrapped</span></div>
-        <button type="button" className="we-text-button" onClick={() => setShowIndex(true)}>Capitoli</button>
         <button type="button" className="we-circle" aria-label="Chiudi Wrapped" onClick={onClose}>×</button>
       </div>
     </header>
-    <div ref={viewport} className="we-viewport" data-wrapped-feed onTouchStart={event => {
-      touch.current = undefined;
-      if (event.touches.length !== 1 || event.currentTarget.scrollHeight > event.currentTarget.clientHeight + 4
-        || event.target instanceof Element && event.target.closest('button,input,summary,[data-local-gesture]')) return;
-      const point = event.touches[0]; touch.current = { x: point.clientX, y: point.clientY };
-    }} onTouchEnd={event => {
-      const start = touch.current, end = event.changedTouches[0]; touch.current = undefined;
-      if (!start || !end) return;
-      const dy = end.clientY - start.y;
-      if (Math.abs(dy) > 46 && Math.abs(dy) > Math.abs(end.clientX - start.x) * 1.35) go(index + (dy < 0 ? 1 : -1));
-    }} onTouchCancel={() => { touch.current = undefined; }}>
-      <section key={active.id} className="we-scene" data-direction={direction} data-wrapped-panel={active.id}
-        data-wrapped-summary={isSummary || undefined}>{renderChapter()}</section>
+    <div ref={viewport} className="we-viewport" data-wrapped-feed tabIndex={0} role="region" aria-label="Retrospettiva scorrevole"
+      onScroll={syncChapter} onKeyDown={event => {
+        if (event.defaultPrevented || event.target instanceof Element && event.target.closest('button,input,summary,[data-local-gesture]')) return;
+        const direction = ['ArrowDown', 'PageDown'].includes(event.key) ? 1 : ['ArrowUp', 'PageUp'].includes(event.key) ? -1 : 0;
+        const next = direction && visible[index + direction];
+        if (!next) return;
+        const view = event.currentTarget;
+        const panel = view.children[index] as HTMLElement | undefined;
+        if (panel && panel.offsetHeight > view.clientHeight + 4) {
+          const offset = view.scrollTop - panel.offsetTop;
+          if (direction < 0 ? offset > 4 : offset + view.clientHeight < panel.offsetHeight - 4) return;
+        }
+        event.preventDefault();
+        go(next.id);
+      }}>
+      {visible.map(item => <section key={item.id} className="we-reel" data-theme={item.theme} data-wrapped-panel={item.id}
+        aria-current={item.id === active.id ? 'true' : undefined} data-wrapped-summary={item.id === 'summary' || undefined}>
+        <div className="we-scene" key={cycle}>{renderChapter(item.id)}</div>
+      </section>)}
     </div>
-    <footer className="we-footer">
-      <button className="we-circle" type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Capitolo precedente">‹</button>
-      <button className="we-primary" type="button" onClick={action.run}>{action.text}</button>
-      <button className="we-circle" type="button" onClick={() => go(index + 1)} disabled={isSummary} aria-label="Capitolo successivo">›</button>
-    </footer>
-    {showIndex && <dialog ref={menu} className="we-sheet" aria-label="Capitoli di Sunny Wrapped" onCancel={event => { event.preventDefault(); event.stopPropagation(); setShowIndex(false); }}>
-      <header><h2>Capitoli</h2><button className="we-circle" type="button" aria-label="Chiudi capitoli" onClick={() => setShowIndex(false)}>×</button></header>
-      <ul className="we-detail-rows">{visible.map((item, i) => <li key={item.id}><button type="button" data-wrapped-chapter-link={item.id} aria-current={i === index ? 'step' : undefined}
-        onClick={() => { setShowIndex(false); go(i); }}><span>{item.label}</span><span aria-hidden="true">›</span></button></li>)}</ul>
-    </dialog>}
     {detail && <DetailSheet detail={detail} openMovement={openMovement} onClose={() => setDetailTrail([])}
       onBack={detailTrail.length > 1 ? () => setDetailTrail(trail => trail.slice(0, -1)) : undefined} />}
   </main>;

@@ -85,11 +85,11 @@ try {
   const cover=wrapped.locator('[data-wrapped-panel="cover"]');
   const summary=wrapped.locator('[data-wrapped-summary]');
   await cover.waitFor();
-  assert.ok(await cover.evaluate(el=>el.getBoundingClientRect().width<=580));
+  assert.ok(await cover.locator('.we-scene').evaluate(el=>el.getBoundingClientRect().width<=580));
   await page.clock.runFor(45000);
   assert.ok(await cover.isVisible(), 'the annual recap advances only on input');
-  await wrapped.getByRole('button', { name: 'Capitolo successivo' }).click();
-  await wrapped.locator('[data-wrapped-panel]:not([data-wrapped-panel="cover"])').waitFor();
+  await wrapped.getByRole('region', { name: 'Retrospettiva scorrevole' }).press('ArrowDown');
+  await wrapped.locator('[data-wrapped-panel]:not([data-wrapped-panel="cover"])[aria-current="true"]').waitFor();
   await wrappedChapter(page, 'summary');
   const wrappedCard=()=>summary.locator('.wrapped-keepsake-poster').evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderRadius,s.boxShadow];});
   const v3Card=await wrappedCard();
