@@ -1,3 +1,4 @@
+import { normalizeMilanTicker } from "./domain/investmentTicker";
 import { GoogleAuth } from "google-auth-library";
 import { Instrument, Quote } from "./domain/investmentLedger";
 import {
@@ -39,7 +40,7 @@ export async function fetchInvestmentQuote(
       }),
     ]);
     const row = (response.data.values ?? []).findIndex(
-      (r) => r[0] === i.symbol,
+      (r) => typeof r[0] === "string" && normalizeMilanTicker(r[0]) === normalizeMilanTicker(i.symbol),
     );
     if (
       row >= 0 &&

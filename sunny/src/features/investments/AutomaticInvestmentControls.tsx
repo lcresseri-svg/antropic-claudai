@@ -1,3 +1,4 @@
+import { normalizeMilanTicker } from "../../../../functions/src/domain/investmentTicker";
 import { InvestmentDepositSheet } from "./InvestmentDepositSheet";
 import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
@@ -498,17 +499,19 @@ export function ConnectionSheet(props: ConnectionProps) {
 function TitleConnectionSheet({ category, onClose, onAdvanced }: ConnectionProps & { onAdvanced: (opening: Opening) => void }) {
   const { investmentAutomation } = useSettings();
   const [componentId] = useState(() => crypto.randomUUID());
-  const [ticker, setTicker] = useState("");
+  const [ticker, setTicker] = useState(() => {
+    const label = category.label.trim();
+    return /^(?:BIT:[A-Z0-9._-]{1,30}|[A-Z0-9._-]{1,30}\.MI)$/i.test(label) ? label : "";
+  });
   const [units, setUnits] = useState("");
   const [cost, setCost] = useState("");
   const [date, setDate] = useState(() => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date()));
   const [type, setType] = useState(category.fundType === "bond" ? "bond-etf" : "stock");
-  const [quote, setQuote] = useState<Quote | null>(null);
   const [preview, setPreview] = useState<TitlePreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const cleanedTicker = ticker.trim().toUpperCase();
-  const symbol = !cleanedTicker || cleanedTicker.includes(":") ? cleanedTicker : "BIT:" + cleanedTicker;
+  const symbol = normalizeMilanTicker(ticker);
+  const quote = preview?.prices[componentId];
   const validTicker = /^BIT:[A-Z0-9._-]{1,30}$/.test(symbol);
   const decimal = (value: string) => /^\d+(?:[.,]\d+)?$/.test(value.trim());
   const instrument: Instrument = {
@@ -534,17 +537,13 @@ function TitleConnectionSheet({ category, onClose, onAdvanced }: ConnectionProps
       tfrUnits: "0",
     }],
   };
-  const run = async (action: "lookupTitleQuote" | "previewOpen" | "open") => {
+  const run = async (action: "previewOpen" | "open") => {
     if (!investmentAutomation || busy) return;
     setBusy(true);
     setError("");
     try {
-      if (action === "lookupTitleQuote") {
-        const result = await investmentAutomation.call<{ quote: Quote }>({ action, instrument });
-        setQuote(result.quote);
-      } else if (action === "previewOpen") {
+      if (action === "previewOpen") {
         const result = await investmentAutomation.call<TitlePreview>({ action, categoryId: category.id, opening });
-        setQuote(result.prices[componentId]);
         setPreview(result);
       } else if (preview) {
         await investmentAutomation.call({
@@ -565,7 +564,6 @@ function TitleConnectionSheet({ category, onClose, onAdvanced }: ConnectionProps
       onClose={onClose} saving={busy} draftSignature={JSON.stringify({ ticker, units, cost, date, type })}>
       {preview && quote ? (
         <div className="space-y-3" aria-live="polite">
-          <h3 className="font-semibold">Conferma collegamento</h3>
           <p className="text-sm text-secondary">{symbol} · {units} quote · saldo al {date}</p>
           <TitleQuote quote={quote} />
           <p className="text-sm text-secondary">Controvalore</p>
@@ -585,17 +583,15 @@ function TitleConnectionSheet({ category, onClose, onAdvanced }: ConnectionProps
         </div>
       ) : (
         <fieldset disabled={busy} className="min-w-0 space-y-3">
-          <Input label="Ticker" value={ticker} placeholder="Es. G o BIT:G"
-            onChange={(value) => { setTicker(value); setQuote(null); setError(""); }} />
-          <p className="text-sm text-secondary">Puoi usare la sigla di Borsa Italiana presente nel foglio Quotazioni.</p>
-          <button type="button" className={button} disabled={!validTicker} onClick={() => void run("lookupTitleQuote")}>
-            {busy ? "Attendi…" : quote ? "Ricontrolla quotazione" : "Cerca quotazione"}
-          </button>
-          {quote && <TitleQuote quote={quote} />}
-          <Input label="Quantità detenuta" value={units} inputMode="decimal" onChange={setUnits} />
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="Ticker" value={ticker} placeholder="Es. G.MI"
+              onChange={(value) => { setTicker(value); setError(""); }} />
+            <Input label="Quantità detenuta" value={units} inputMode="decimal" placeholder="Es. 6,989802"
+              onChange={(value) => { setUnits(value); setError(""); }} />
+          </div>
           <p className="text-sm text-secondary">Quote a fine giornata del {date.split("-").reverse().join("/")}.</p>
           <details className="border-y border-divider py-2">
-            <summary className="min-h-[44px] py-3 cursor-pointer text-sm text-primary">Data, costo e tipo di titolo</summary>
+            <summary className="min-h-[44px] py-3 cursor-pointer text-sm text-primary">Opzioni</summary>
             <div className="space-y-3 pb-2">
               <Input label="Data del saldo" type="date" value={date} onChange={setDate} />
               <p className="text-sm text-secondary">Indica le quote detenute a fine giornata, incluse le operazioni di quella data.</p>
@@ -607,9 +603,9 @@ function TitleConnectionSheet({ category, onClose, onAdvanced }: ConnectionProps
           </details>
           <div className="flex flex-wrap justify-between gap-2">
             <button type="button" className={button} onClick={() => onAdvanced(opening)}>Fondi, comparti e stime</button>
-            <button type="button" className={button}
-              disabled={!quote || !date || !decimal(units) || !(Number(quantity) > 0) || Boolean(cost.trim() && !decimal(cost))}
-              onClick={() => void run("previewOpen")}>Verifica collegamento</button>
+            <button type="button" className={button + " bg-gold rounded-xl text-[color:var(--accent-on)] font-semibold"}
+              disabled={busy || !validTicker || !date || !decimal(units) || !(Number(quantity) > 0) || Boolean(cost.trim() && !decimal(cost))}
+              onClick={() => void run("previewOpen")}>{busy ? "Verifica in corso…" : "Verifica"}</button>
           </div>
         </fieldset>
       )}
