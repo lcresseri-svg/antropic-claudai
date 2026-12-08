@@ -9,6 +9,11 @@ export const limit = doc;
 export const serverTimestamp = () => 0;
 export const deleteField = () => null;
 export const onSnapshot = (_ref: unknown, next: (snapshot: unknown) => void) => {
+  const ref=_ref as {path?:unknown[]};const path=ref.path??[];const category=String(path[path.length-2]);const name=String(path[path.length-1]);
+  if(name==='events'||name==='valuations'){
+    const emit=()=>{const store=(window as any).__autoFixture??{};const rows=store[name]?.[category]??[];next({docs:rows.map((r:any)=>({id:r.id??String(r.revision),data:()=>r})),empty:!rows.length});};
+    queueMicrotask(emit);window.addEventListener('fixture-investments',emit);return ()=>window.removeEventListener('fixture-investments',emit);
+  }
   queueMicrotask(() => next({ exists: () => false, data: () => ({}), docs: [], empty: true, forEach() {} }));
   return () => {};
 };

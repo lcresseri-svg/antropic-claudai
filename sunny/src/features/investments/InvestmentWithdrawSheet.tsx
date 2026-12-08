@@ -1,3 +1,4 @@
+import {AutomaticOperationSheet} from './AutomaticInvestmentControls';
 import { useState, useEffect } from 'react';
 import { useSettings } from '../../shared/providers/settings';
 import { formatCurrency } from '../../utils';
@@ -19,7 +20,7 @@ interface Props {
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** "Disinvesti" — investment withdrawal form (§9: proportional to deposited capital). */
-export function InvestmentWithdrawSheet({ open, investmentByCategory, preselectCategory, onSave, onClose, onBack }: Props) {
+function LegacyInvestmentWithdrawSheet({ open, investmentByCategory, preselectCategory, onSave, onClose, onBack }: Props) {
   const { visibleCategories, visibleAccounts } = useSettings();
   // Only (visible) positions with deposited capital can be withdrawn from.
   const investCats = visibleCategories.filter(c => c.kind === 'investment' && (investmentByCategory[c.id] ?? 0) > 0);
@@ -190,4 +191,15 @@ export function InvestmentWithdrawSheet({ open, investmentByCategory, preselectC
       )}
     </SheetShell>
   );
+}
+
+export function InvestmentWithdrawSheet(props:Props){
+ const {investmentAutomation:a,visibleCategories}=useSettings();
+ const [selected,setSelected]=useState<string|undefined>();
+ useEffect(()=>{setSelected(undefined);},[props.open,props.preselectCategory]);
+ const categoryId=props.preselectCategory??selected;
+ const p=categoryId?a?.positions[categoryId]:undefined;
+ if(props.open&&Object.keys(a?.positions??{}).length&&!categoryId)return <SheetShell open title="Disinvesti" onClose={props.onClose} onBack={props.onBack}><p className="text-sm text-secondary">Scegli la posizione</p>{visibleCategories.filter(c=>c.kind==='investment').map(c=><button key={c.id} className="w-full text-left min-h-[48px] py-3 border-b border-divider text-primary" onClick={()=>setSelected(c.id)}>{c.icon} {c.label}</button>)}</SheetShell>;
+ if(props.open&&p)return <AutomaticOperationSheet position={p} kind="sell" onClose={props.onClose} onBack={props.onBack}/>;
+ return <LegacyInvestmentWithdrawSheet {...props} preselectCategory={categoryId}/>;
 }

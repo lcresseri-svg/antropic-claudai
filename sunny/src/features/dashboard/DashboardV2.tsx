@@ -39,7 +39,6 @@ import { NextMoveCard, pickNextMove } from './NextMoveCard';
 import { RecentMovementsCard } from './RecentMovementsCard';
 import { ReorderHomeSheet } from './ReorderHomeSheet';
 import { HomeBlockId, resolveHomeOrder } from './homeOrder';
-import { WrappedEntryCard } from '../wrapped/WrappedEntryCard';
 import { isFeatureEnabled } from '../../shared/featureRollout';
 import { hasRecordedAccountBalance } from '../../shared/accountBalanceAvailability';
 
@@ -56,6 +55,8 @@ interface Props {
   netWorth: number;
   liquidity: number;
   investmentTotal: number;
+  investmentMarketTotal?: number;
+  investmentValuationEnabled?: boolean;
   monthlyIncome: number;
   monthlyExpenses: number;
   monthlyInvestments: number;
@@ -66,7 +67,6 @@ interface Props {
   trend: { key: string; income: number; expense: number; invest: number }[];
   transactions: Transaction[];
   /** Occorrenze proiettate — servono al Wrapped per contare anche il programmato. */
-  projected?: Transaction[];
   /** Uid: la card del Wrapped ricorda "più tardi" per utente, non per device. */
   userId?: string;
   portfolio?: { controvalore: number; versato: number };
@@ -182,8 +182,8 @@ export function DashboardV2(p: Props) {
   const netWorthCard = (
     <NetWorthCard
       netWorth={p.netWorth}
-      series={wealth.series}
-      deltaPct={wealth.deltaPct}
+      series={p.investmentValuationEnabled?[]:wealth.series}
+      deltaPct={p.investmentValuationEnabled?null:wealth.deltaPct}
       onOpenHistory={() => navigate('/wealth-history')}
       // Entrambe portano al tab Patrimonio: è lì che i due blocchi vivono
       // ora, uno sopra l'altro.
@@ -193,8 +193,8 @@ export function DashboardV2(p: Props) {
           onClick: () => navigate('/wealth'),
         },
         ...(enableInvestments ? [{
-          icon: '📊', color: '#E6B95C', label: 'Investimenti per categoria',
-          value: p.investmentTotal, gold: true, onClick: () => navigate('/wealth'),
+          icon: '📊', color: '#E6B95C', label: p.investmentValuationEnabled?'Controvalore investimenti':'Investimenti per categoria',
+          value: p.investmentValuationEnabled?(p.investmentMarketTotal??p.investmentTotal):p.investmentTotal, gold: true, onClick: () => navigate('/wealth'),
         }] : []),
       ]}
     />
@@ -244,7 +244,7 @@ export function DashboardV2(p: Props) {
       {otherRisks.length>0&&<section><h3>Analisi da rivedere</h3>{otherRisks.map((risk,i)=><button key={i} onClick={p.onSeeInsights}>{risk.title}<span>Vedi motivazione ›</span></button>)}</section>}
       {otherDue.length>0&&<section><h3>Scadenze entro 7 giorni</h3>{otherDue.map((item,i)=><button key={i} onClick={()=>navigate(`/budget?view=due&month=${localISO(now).slice(0,7)}`)}>{item.description||'Uscita programmata'} · {formatCurrency(item.amount)}<span>{item.date.split('-').reverse().join('/')} · Apri scadenze ›</span></button>)}</section>}
     </>;
-    return <Ui31Today user={p.user} userId={p.userId} greeting={p.greeting} rawTransactions={p.rawTransactions} transactionsLoading={p.transactionsLoading} transactionsError={p.transactionsError} transactions={p.transactions} projected={p.projected} balanceKnown={hasRecordedAccountBalance(accounts,p.accountBalances)}
+    return <Ui31Today user={p.user} greeting={p.greeting} rawTransactions={p.rawTransactions} transactionsLoading={p.transactionsLoading} transactionsError={p.transactionsError} transactions={p.transactions} balanceKnown={hasRecordedAccountBalance(accounts,p.accountBalances)}
       liquidity={p.liquidity} netWorth={p.netWorth} priority={priority} additionalPriorities={additional} additionalPriorityCount={otherRisks.length+otherDue.length}
       onEditTransaction={p.onEditTransaction} onImportCSV={p.onImportCSV}/>;
   }
@@ -271,11 +271,6 @@ export function DashboardV2(p: Props) {
           già affiancati e riordinarli non risolverebbe niente. */}
       <div className="ui-home-layout flex flex-col wide:flex-row gap-3.5 md:gap-4 ultra:gap-6 wide:items-start">
         <div className="ui-home-primary flex flex-col gap-3.5 md:gap-4 wide:flex-1 wide:min-w-0">
-          {p.userId && (
-            <div data-liquid-preserve style={{display:'contents'}}><WrappedEntryCard
-              transactions={p.transactions} projected={p.projected ?? []}
-              userId={p.userId} onOpen={y => navigate(`/wrapped/${y}`)} /></div>
-          )}
           {hero}
 
           {/* Telefono: i blocchi nell'ordine preferito. */}

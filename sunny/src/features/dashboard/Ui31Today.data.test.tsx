@@ -6,7 +6,6 @@ import { Ui31Today } from './Ui31Today';
 vi.mock('../../shared/hooks/useBudget',()=>({useBudget:()=>({budgetHistory:[],loading:false,error:null,fromCache:false,retry:()=>{}})}));
 vi.mock('../../shared/providers/settings',()=>({useSettings:()=>({categories:[],accounts:[{id:'bank'}],enableBudget:true,settingsLoaded:true})}));
 vi.mock('./RecentMovementsCard',()=>({RecentMovementsCard:()=> <p>Recenti registrati</p>}));
-vi.mock('../wrapped/WrappedEntryCard',()=>({WrappedEntryCard:()=>null}));
 vi.mock('../budget/useMonthlyPlan',async importOriginal=>({...await importOriginal<any>(),usePlanCalendar:()=>new Date(2026,9,19,12)}));
 const render=(props:Partial<Parameters<typeof Ui31Today>[0]>)=>renderToStaticMarkup(<MemoryRouter><Ui31Today user={{uid:'test'} as User} transactions={[]} liquidity={123456} netWorth={123456} onImportCSV={()=>{}} {...props}/></MemoryRouter>);
 describe('Oggi transaction reliability',()=>{

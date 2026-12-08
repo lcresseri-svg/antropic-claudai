@@ -5,6 +5,7 @@ import { useTodayRomeISO } from '../../shared/hooks/useTodayRomeISO';
 import { usePortfolioValuations } from '../investments/usePortfolioValuations';
 import { withdrawalProceeds } from '../investments/investmentPerformance';
 import './ui31Analysis.css';
+import { InvestmentPeriodSummaryCard } from './InvestmentPeriodSummaryCard';
 import { PortfolioValuationSummary } from './PortfolioValuationSummary';
 import { InvestmentPositions } from './InvestmentPositions';
 import { PeriodSelector } from '../../shared/components/PeriodSelector';
@@ -45,7 +46,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
   const navigate = useNavigate();
   // Allocation lists enumerate VISIBLE investment categories (archived ones are
   // hidden); getCat still resolves archived categories on the operations rows.
-  const { getCat, getAcc, visibleCategories, macroCategories, detailedInvestments, saveCurrentValue } = useSettings();
+  const { getCat, getAcc, categories, visibleCategories, macroCategories, detailedInvestments, saveCurrentValue } = useSettings();
 
   const todayISO = useTodayRomeISO();
   const valuationHistory = usePortfolioValuations(userId, todayISO);
@@ -91,16 +92,17 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
     for (const t of investTx) {
       if (t.tfr) r[t.category] = (r[t.category] ?? 0) + t.tfr;
     }
+    for(const c of categories)if(c.valuationInfo?.tfrPaidEUR!==undefined)r[c.id]=Number(c.valuationInfo.tfrPaidEUR);
     return r;
-  }, [visibleCategories, investTx]);
+  }, [categories, visibleCategories, investTx]);
 
   // ── Positions: every investment category, with market value & latent P/L ────
   const positions = useMemo(() => {
-    const investCats = visibleCategories.filter(c => c.kind === 'investment');
+    const investCats = categories.filter(c => c.kind === 'investment' && (!c.archived || (c.currentValue??investmentByCategory[c.id]??0)>0));
     return investCats
       .map(c => {
         const versato = investmentByCategory[c.id] ?? 0;
-        const pm = plusMinusLatente(versato, c.currentValue);
+        const pm = c.valuationInfo&&!c.valuationInfo.costKnown?null:plusMinusLatente(c.valuationInfo?Number(c.valuationInfo.costEUR??0):versato, c.currentValue);
         return {
           cat: c,
           versato,
@@ -114,7 +116,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
         };
       })
       .sort((a, b) => b.weightValue - a.weightValue);
-  }, [visibleCategories, investmentByCategory, txCountByCat, tfrByCat]);
+  }, [categories, investmentByCategory, txCountByCat, tfrByCat]);
 
   // ── Portfolio totals (§3) ────────────────────────────────────────────────────
   // Sum of the VISIBLE positions so the hero stays consistent with the list
@@ -276,6 +278,8 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
         {!ui3 && trend12.length >= 2 && <InvestmentTrendChart points={trend12} controvalore={controvaloreTotale > 0 ? controvaloreTotale : null}/>}
 
       </section>
+
+      <InvestmentPeriodSummaryCard transactions={transactions} />
 
       {/* ── Un solo avviso per i controvalori fermi ── */}
       {stalePositions.length > 0 && (
@@ -448,7 +452,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
             <div className="mt-4 rounded-xl px-3.5 py-3 flex items-start gap-2.5" style={{ backgroundColor: 'rgba(143,176,160,0.12)' }}>
               <span className="text-base flex-shrink-0">🛡️</span>
               <p className="text-[12px] text-secondary leading-snug">
-                Di questo totale, <span className="font-semibold text-primary balance-num">{formatCurrency(fundAlloc.tfrTotal)}</span> proviene dal <span className="font-medium text-primary">TFR</span>
+                TFR nominale versato: <span className="font-semibold text-primary balance-num">{formatCurrency(fundAlloc.tfrTotal)}</span> <span className="font-medium text-primary"> · valore attuale attribuibile nel dettaglio della posizione</span>
                 {versatoTotale > 0 && (
                   <> — il <span className="font-medium text-primary">{Math.round((fundAlloc.tfrTotal / versatoTotale) * 100)}%</span> del capitale totale investito</>
                 )}
@@ -521,7 +525,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
       {detailCat && (
         <InvestmentDetailSheet
           // Resolve the LIVE category (currentValue may change while open).
-          category={visibleCategories.find(c => c.id === detailCat.id) ?? detailCat}
+          category={categories.find(c => c.id === detailCat.id) ?? detailCat}
           transactions={transactions}
           deposited={investmentByCategory[detailCat.id] ?? 0}
           portfolioTotal={controvaloreTotale}

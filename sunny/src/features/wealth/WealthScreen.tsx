@@ -41,6 +41,8 @@ interface Props {
   netWorth: number;
   liquidity: number;
   investmentTotal: number;
+  investmentMarketTotal?: number;
+  investmentValuationEnabled?: boolean;
   accountBalances: Record<string, number>;
   investmentByCategory: Record<string, number>;
   /** Il flag `commitments` è acceso per questo utente. Spento: nessuna riga,
@@ -110,11 +112,12 @@ export function WealthScreen(p: Props) {
     [p.showCommitments, p.transactions, now, accounts],
   );
 
-  const cardAdjustment = Math.round((p.netWorth - p.liquidity - (includeInvestments ? p.investmentTotal : 0)) * 100) / 100;
+  const wealthInvestments=p.investmentValuationEnabled?(p.investmentMarketTotal??p.investmentTotal):p.investmentTotal;
+  const cardAdjustment = Math.round((p.netWorth - p.liquidity - (includeInvestments ? wealthInvestments : 0)) * 100) / 100;
   const hasCardAdjustment = Math.abs(cardAdjustment) >= 0.01;
   const share = (v: number) => (p.netWorth > 0 ? Math.round((v / p.netWorth) * 100) : 0);
 
-  if(ui3 && (p.loading || p.error || settingsLoaded === false || (!balanceKnown && p.investmentTotal === 0))) return <div className="ui-family-wealth ui31-wealth"><PageToolbar title="Patrimonio"/><section className="ui31-cash-summary" role={p.error?'alert':p.loading||settingsLoaded===false?'status':undefined}>
+  if(ui3 && (p.loading || p.error || settingsLoaded === false || (!balanceKnown && wealthInvestments === 0))) return <div className="ui-family-wealth ui31-wealth"><PageToolbar title="Patrimonio"/><section className="ui31-cash-summary" role={p.error?'alert':p.loading||settingsLoaded===false?'status':undefined}>
     <h2>{p.error?'Sintesi non disponibile':p.loading||settingsLoaded===false?'Caricamento del patrimonio…':'Saldo iniziale non indicato'}</h2>
     <p>{p.error?'I dati non sono affidabili al momento. Nessun patrimonio o liquidità viene presunto.':p.loading||settingsLoaded===false?'Sto caricando conti e movimenti.':'Puoi indicare un saldo iniziale o registrare i primi movimenti. Un saldo assente resta distinto da uno zero dichiarato.'}</p>
     {p.error?<button onClick={()=>window.location.reload()}>Ricarica dati</button>:!p.loading&&settingsLoaded!==false&&<button onClick={()=>navigate('/settings?section=accounts')}>Indica un saldo iniziale</button>}
@@ -122,10 +125,10 @@ export function WealthScreen(p: Props) {
 
   if (ui3) return <div className="sunny-wealth-drill">
     <PageToolbar title="Patrimonio"/>
-    <BalanceTimeline title={balanceKnown ? 'Patrimonio netto' : 'Capitale investito registrato'}
-      points={balanceKnown ? timeline : [{ date: todayISO, value: p.investmentTotal }]} period={period} onPeriodChange={setPeriod} options={wealthTimelinePeriods}
+    <BalanceTimeline title={balanceKnown ? 'Patrimonio netto' : p.investmentValuationEnabled ? 'Controvalore investimenti' : 'Capitale investito registrato'}
+      points={balanceKnown && !(includeInvestments && p.investmentValuationEnabled) ? timeline : [{ date: todayISO, value: balanceKnown ? p.netWorth : wealthInvestments }]} period={period} onPeriodChange={setPeriod} options={wealthTimelinePeriods}
       note={!balanceKnown && !includeInvestments ? 'Investimenti esclusi dal patrimonio · saldo dei conti da indicare.'
-        : includeInvestments && enableInvestments ? 'Saldo dei conti inclusi con debiti carta e capitale investito.'
+        : includeInvestments && enableInvestments ? p.investmentValuationEnabled ? 'Saldo dei conti inclusi con debiti carta e controvalore degli investimenti.' : 'Saldo dei conti inclusi con debiti carta e capitale investito.'
         : 'Saldo dei conti inclusi con debiti carta · investimenti esclusi dal totale.'}/>
     <div className="sunny-summary-tiles">
       <button type="button" className="sunny-glass" onClick={() => navigate('/liquidity')}><span>Liquidità ›</span>
@@ -155,13 +158,14 @@ export function WealthScreen(p: Props) {
           <p className="label-caps text-secondary mb-2">Patrimonio netto</p>
           <p className="balance-num text-[38px] leading-none font-bold text-primary">{formatCurrency(p.netWorth)}</p>
           {wealth?.hasHistory && <>
-            <div className="flex items-center gap-1.5 mt-2.5">
+            {!p.investmentValuationEnabled && <div className="flex items-center gap-1.5 mt-2.5">
               <span className={`text-[11.5px] font-semibold rounded-full px-2 py-[3px] ${wealth.delta >= 0 ? 'text-green bg-green/[0.14]' : 'text-red bg-red/[0.14]'}`}>
                 {formatCurrency(wealth.delta, { sign: true })}
               </span>
               <span className="text-[11.5px] text-secondary">negli ultimi 3 mesi</span>
-            </div>
+            </div>}
             <div className="mt-4 -mx-1">
+              {p.investmentValuationEnabled && <p className="text-sm text-secondary mb-2">Storico a capitale versato. Le rilevazioni di mercato sono nel dettaglio delle posizioni.</p>}
               <WealthLineChart points={wealth.points} formatValue={formatCurrency} height={isDesktop ? 140 : 112} includeInvestments/>
             </div>
           </>}
@@ -177,7 +181,7 @@ export function WealthScreen(p: Props) {
         <div className="liquid-wealth-splits grid grid-cols-2 gap-3.5 md:gap-4">
           <Split label="Liquidità" value={p.liquidity} pct={share(p.liquidity)} showPercent={!hasCardAdjustment}
             onClick={() => navigate('/account-balance')} />
-          {enableInvestments && <Split label="Investito" value={p.investmentTotal} pct={share(p.investmentTotal)}
+          {enableInvestments && <Split label={p.investmentValuationEnabled ? "Controvalore investimenti" : "Investito"} value={wealthInvestments} pct={share(wealthInvestments)}
             showPercent={!hasCardAdjustment} gold onClick={() => navigate('/investments')} />}
         </div>
 

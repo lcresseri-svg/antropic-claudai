@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 const out=process.env.SUNNY_EVIDENCE||'/workspace/ui3-details';await mkdir(out,{recursive:true});const inventory=[];
 const browser=await chromium.launch(browserOptions);
 try{for(const theme of ['light','dark']){
-const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const page=await browser.newPage({viewport:{width:390,height:844}});
+// The scenario needs a populated current month; freeze the fixture clock as Wrapped does.
+await page.clock.install({time:new Date('2026-10-12T10:00:00Z')});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
 const start=async(route,extra='')=>{await page.goto(`http://127.0.0.1:4177/ui-preview/index.html?ui=3&theme=${theme}&${extra}`);await page.locator('#preview-writes').waitFor();await page.evaluate(r=>{history.pushState({},'',r);dispatchEvent(new PopStateEvent('popstate'));},route);};
 const capture=async name=>{await page.screenshot({path:`${out}/${name}-${theme}.png`});inventory.push({name,theme,controls:await page.locator('button,a,input,select,summary').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&!e.closest('[aria-label="Controlli anteprima locale"]')).map(e=>({tag:e.tagName,label:e.getAttribute('aria-label')||e.innerText||e.getAttribute('placeholder'),disabled:e.disabled??false}))) });};

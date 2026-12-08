@@ -1,77 +1,91 @@
-// Card di ingresso al Wrapped, in cima alla home.
-//
-// Vive solo dentro la finestra (20–31 dicembre) e solo finché ha qualcosa da
-// dire: chi l'ha già guardato o ha detto "più tardi" non la rivede fino
-// all'anno prossimo. Sotto una manciata di movimenti non compare affatto —
-// una retrospettiva dell'anno costruita su quattro spese è una presa in giro.
-//
-// Il conto dell'anno si calcola SOLO quando la card è davvero visibile: per
-// 354 giorni all'anno questo componente è due booleani e un return null.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { WRAPPED_2026_LAUNCH_ENABLED, WRAPPED_LAUNCH_AT, WRAPPED_LAUNCH_YEAR } from '../../../../functions/src/domain/wrappedRelease';
 import { Transaction } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
-import { wrappedSeasonYear } from './wrappedWindow';
+import { ArcLogo } from '../../shared/components/ArcLogo';
+import { Link, useLocation } from 'react-router-dom';
+import { canOpenWrapped, wrappedSeasonYear } from './wrappedWindow';
 import { buildYearWrapped } from './yearWrapped';
-import { markEntryDismissed, shouldShowWrappedEntry } from './wrappedStorage';
+import { isWrappedSeen, markEntryDismissed, shouldShowWrappedEntry } from './wrappedStorage';
+import { todayRomeISO } from '../../shared/romeDate';
+import './wrappedEntryCard.css';
 
 interface Props {
   transactions: Transaction[];
   projected: Transaction[];
   userId: string;
+  admin?: boolean;
   onOpen: (year: number) => void;
 }
 
-const nf = new Intl.NumberFormat('it-IT');
-
-export function WrappedEntryCard({ transactions, projected, userId, onOpen }: Props) {
+export function WrappedEntryCard({ transactions, projected, userId, admin = false, onOpen }: Props) {
   const { getCat, getAcc, macroCategories } = useSettings();
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedYear, setDismissedYear] = useState<number>();
+  const [now, setNow] = useState(() => new Date());
 
-  const todayISO = new Date().toISOString().slice(0, 10);
-  const year = wrappedSeasonYear(todayISO);
-  const visible = year !== null && !dismissed && shouldShowWrappedEntry(userId, year);
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const interval = window.setInterval(refresh, 30_000);
+    const untilLaunch = WRAPPED_LAUNCH_AT - Date.now();
+    const launchTimer = WRAPPED_2026_LAUNCH_ENABLED && untilLaunch > 0 && untilLaunch <= 2_147_483_647
+      ? window.setTimeout(refresh, untilLaunch) : undefined;
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(launchTimer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  const todayISO = todayRomeISO(now);
+  const adminPreview = admin && todayISO === todayRomeISO(new Date(WRAPPED_LAUNCH_AT)) && now.getTime() < WRAPPED_LAUNCH_AT;
+  const year = adminPreview ? WRAPPED_LAUNCH_YEAR : wrappedSeasonYear(now);
+  const visible = year !== null && dismissedYear !== year && shouldShowWrappedEntry(userId, year);
 
   const w = useMemo(
-    () => (visible && year !== null
+    () => (visible && year !== null && year !== WRAPPED_LAUNCH_YEAR
       ? buildYearWrapped({ transactions, projected, getCat, getAcc, macroCategories, year, todayISO })
       : null),
     [visible, year, transactions, projected, getCat, getAcc, macroCategories, todayISO],
   );
 
-  if (!w || !w.hasEnough || year === null) return null;
+  if (!visible || year === null || (year !== WRAPPED_LAUNCH_YEAR && !w?.hasEnough)) return null;
 
   const dismiss = () => {
-    markEntryDismissed(userId, year);
-    setDismissed(true);
+    if (!adminPreview) markEntryDismissed(userId, year);
+    setDismissedYear(year);
   };
 
   return (
-    <div className="accent-card rounded-[22px] shadow-elev-1 p-[18px] animate-rise-in">
-      <div className="flex items-center gap-2.5">
-        <span className="w-[30px] h-[30px] rounded-[11px] flex items-center justify-center text-[14px] text-gold flex-none"
-          style={{ background: 'rgba(var(--c-gold) / 0.14)' }}>✦</span>
-        <span className="label-caps text-gold">Sunny Wrapped</span>
-      </div>
+    <aside aria-label="Sunny Wrapped" data-liquid-preserve className="wrapped-entry mx-4 md:mx-8 my-2">
+      <button className="wrapped-entry-open" type="button" onClick={() => onOpen(year)}
+        aria-label={`Apri Sunny Wrapped ${year}`}>
+        <span className="wrapped-entry-icon"><ArcLogo size={23} /></span>
+        <span className="wrapped-entry-copy">
+          <span className="wrapped-entry-kicker">Sunny Wrapped {year}</span>
+          <strong>{adminPreview ? 'Apri l’anteprima admin' : 'Il tuo anno in Sunny è qui.'}</strong>
+        </span>
+        <span className="wrapped-entry-arrow" aria-hidden="true">→</span>
+      </button>
+      <button className="wrapped-entry-close" type="button" onClick={dismiss} aria-label="Chiudi il banner Wrapped">×</button>
+    </aside>
+  );
+}
 
-      <h2 className="text-[34px] font-bold text-primary leading-none tracking-[-0.04em] mt-3">
-        Il tuo <span className="text-gold">{year}</span>
-      </h2>
 
-      <p className="text-[12.5px] text-secondary leading-[1.55] mt-2.5">
-        {w.monthsCovered === 12 ? 'Dodici mesi' : `${w.monthsCovered} mesi`}, {nf.format(w.txCount)} movimenti,
-        qualche decisione discutibile. Due minuti e te li raccontiamo tutti.
-      </p>
+export function WrappedPlanLink({ userId, admin }: { userId: string; admin: boolean }) {
+  const { pathname } = useLocation();
+  const now = new Date();
+  const year = Number(todayRomeISO(now).slice(0, 4));
+  if (!isWrappedSeen(userId, year) || !canOpenWrapped(year, now, { admin })) return null;
 
-      <div className="flex items-center gap-2.5 mt-3.5">
-        <button type="button" onClick={() => onOpen(year)}
-          className="cta-gold-fill flex-1 rounded-[14px] py-2.5 text-[13.5px] font-semibold active:opacity-90 transition-opacity">
-          Guarda il tuo {year}
-        </button>
-        <button type="button" onClick={dismiss}
-          className="px-3 text-[12.5px] text-tertiary flex-none">
-          Più tardi
-        </button>
-      </div>
-    </div>
+  return (
+    <Link className="wrapped-plan-link" to={`/wrapped/${year}`} state={{ fromPlan: pathname }}>
+      <ArcLogo size={19} />
+      <span>Rivedi Sunny Wrapped {year}</span>
+      <span aria-hidden="true">→</span>
+    </Link>
   );
 }

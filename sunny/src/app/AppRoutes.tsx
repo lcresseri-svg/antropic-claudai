@@ -5,11 +5,14 @@ import type { User } from 'firebase/auth';
 import { useSettings } from '../shared/providers/settings';
 import { useTransactions } from '../shared/hooks/useTransactions';
 import { useBudget } from '../shared/hooks/useBudget';
+import { WrappedPlanLink } from '../features/wrapped/WrappedEntryCard';
 import { isAdminUser } from '../shared/featureFlags';
 import { isFeatureEnabled } from '../shared/featureRollout';
 import { isForecastV4EnabledForUser } from '../features/forecast/forecastFeatureGate';
 import { DashboardV2 } from '../features/dashboard/DashboardV2';
 import { BudgetDisabled } from '../features/budget/BudgetDisabled';
+import { applyMonthlyBudgetEdit, initMonthlyBudget } from '../features/budget/monthlyBudget';
+import { revisionOf } from '../features/budget/monthlyBudgetStore';
 import type { useTransactionEditing } from './useTransactionEditing';
 import type { ApplePayPendingPayment, Transaction } from '../types';
 import { MovementDetail } from '../features/transactions/MovementDetail';
@@ -121,7 +124,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
   // current market value (controvalore = each investment category's currentValue,
   // falling back to the deposited capital when no market value is set).
   const portfolio = useMemo(() => {
-    if (!enableInvestments || tx.investmentTotal <= 0) return undefined;
+    if (!enableInvestments || tx.investmentTotal <= 0 && tx.investmentMarketTotal <= 0) return undefined;
     let controvalore = 0;
     for (const c of categories) {
       if (c.kind !== 'investment') continue;
@@ -151,14 +154,14 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
             paymentPriority={applePayCard} paymentPriorityCount={applePayPayments.length} hasPaymentPriority={applePayPayments.length>0 || !!applePayError}
             onEditTransaction={openMovement}
             greeting={brand}
-            netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal}
+            netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal} investmentMarketTotal={tx.investmentMarketTotal} investmentValuationEnabled={tx.investmentValuationEnabled}
             monthlyIncome={tx.monthlyIncome} monthlyExpenses={tx.monthlyExpenses}
             monthlyInvestments={tx.monthlyInvestments}
             monthlyFlow={tx.monthlyFlow}
             investmentByCategory={tx.investmentByCategory}
             accountBalances={tx.accountBalances}
             trend={tx.trend} transactions={tx.transactions}
-            projected={editing.projected} userId={user.uid}
+            userId={user.uid}
             portfolio={portfolio}
             savingsTarget={budget.budget.savingsTarget}
             onSeeInsights={() => navigate('/insights')}
@@ -180,7 +183,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
               rawTransactions={tx.allTransactions} loading={tx.loading} error={tx.error}
               showCommitments={isFeatureEnabled('commitments', user)}
               transactions={tx.transactions}
-              netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal}
+              netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal} investmentMarketTotal={tx.investmentMarketTotal} investmentValuationEnabled={tx.investmentValuationEnabled}
               accountBalances={tx.accountBalances}
               investmentByCategory={tx.investmentByCategory}
             />
@@ -216,7 +219,8 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         } />
         <Route path="/budget" element={
           <div className={page(W.wide)}>
-            {ui3 ? <Ui31MonthScreen user={user} transactions={tx.allTransactions} loading={tx.loading} error={tx.error} onAddScheduled={editing.openScheduledExpense} projected={editing.projected} wrappedTransactions={tx.transactions} /> : enableBudget ? (
+            <WrappedPlanLink userId={user.uid} admin={isAdminUser(user)} />
+            {ui3 ? <Ui31MonthScreen user={user} transactions={tx.allTransactions} loading={tx.loading} error={tx.error} onAddScheduled={editing.openScheduledExpense} /> : enableBudget ? (
               <BudgetScreenV2
                 user={user}
                 transactions={tx.transactions}
@@ -289,7 +293,17 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         <Route path="/wrapped/:year" element={
           <WrappedScreen
             transactions={tx.transactions} projected={editing.projected}
-            user={user} onSetSavingsTarget={budget.setSavingsTarget} />
+            user={user} getArchivedGoal={year => {
+              const target = budget.budgetHistory.find(plan => plan.month === `${year}-01`)?.wrappedSavingsTarget;
+              return typeof target === 'number' && Number.isFinite(target) && target >= 0 ? target : undefined;
+            }} onSetSavingsTarget={(month, savingsTarget) => {
+              if (budget.loading) throw new Error('Il piano è in caricamento. Riprova tra poco.');
+              const current = budget.budgetHistory.find(plan => plan.month === month);
+              const previous = budget.budgetHistory.find(plan => plan.month < month);
+              const base = current ?? initMonthlyBudget({ month, previous });
+              const draft = applyMonthlyBudgetEdit(base, { savingsTarget }, Date.now());
+              return budget.saveMonthlyBudget(month, draft, revisionOf(current), true);
+            }} />
         } />
         <Route path="/recap/:ym" element={
           <div className={page(W.reading)}>
@@ -340,6 +354,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         <Route path="/monthly-plan" element={
           isFeatureEnabled('monthly_plan_v2', user)
             ? <div className={page(W.wide)}>
+                <WrappedPlanLink userId={user.uid} admin={isAdminUser(user)} />
                 <MonthlyPlanScreen user={user} transactions={tx.transactions}
                   monthlyIncome={tx.monthlyIncome} monthlyInvestments={tx.monthlyInvestments} />
               </div>

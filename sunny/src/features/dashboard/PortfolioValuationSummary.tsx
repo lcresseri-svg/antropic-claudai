@@ -14,7 +14,7 @@ export interface PortfolioValuationProps {
 export function PortfolioValuationSummary({ positions, total, deposited, difference, differencePct }: PortfolioValuationProps) {
   const known = positions.filter(p => p.controvalore !== null);
   const missing = positions.length - known.length;
-  const complete = positions.length > 0 && missing === 0;
+  const complete = positions.length > 0 && missing === 0 && positions.every(p=>!p.cat.valuationInfo||p.cat.valuationInfo.costKnown);
   const dates = known.map(p => p.cat.lastValueUpdate).filter(isHistoryDate).sort();
   const label = !known.length ? 'Capitale versato' : complete ? 'Controvalore totale' : 'Valore con dati parziali';
   return <div className="ui31-portfolio-value">

@@ -1,5 +1,6 @@
 import { accountDelta } from '../../shared/financialFlow';
-import { useState, useEffect } from 'react';
+import {AutomaticOperationSheet} from './AutomaticInvestmentControls';
+import { useState, useEffect, useRef } from 'react';
 import { RecurrenceEditor } from '../transactions/RecurrenceEditor';
 import { Transaction, RecurrenceRule } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
@@ -10,6 +11,8 @@ import { STATS_SPREAD_MIN, STATS_SPREAD_MAX } from './investmentStatsSpread';
 import { SheetShell, Field, EuroInput, Select, AmountBlock, OptionList, OptionRow, EffectCard, parseNum } from './SheetShell';
 
 interface Props {
+  forceLegacy?: boolean;
+  defaultRecurring?: boolean;
   open: boolean;
   preselectCategory?: string;
   accountBalances?: Record<string, number>;
@@ -34,8 +37,9 @@ export const SPREAD_CHOICES: { value: number | 'none' | 'custom'; label: string 
 
 /** "Versa" — investment deposit form. Same logic as the historical
  *  TransactionModal investment path, via buildInvestmentDeposit. */
-export function InvestmentDepositSheet({ open, preselectCategory, accountBalances, deferredBalances, onSave, onClose, onBack }: Props) {
-  const { visibleCategories, visibleAccounts, detailedInvestments } = useSettings();
+function LegacyInvestmentDepositSheet({ open, preselectCategory, accountBalances, deferredBalances, onSave, onClose, onBack, defaultRecurring=false }: Props) {
+  const { investmentAutomation,visibleCategories, visibleAccounts, detailedInvestments } = useSettings();
+  const draftIds=useRef({seriesId:crypto.randomUUID(),groupId:crypto.randomUUID()});
   const investCats = visibleCategories.filter(c => c.kind === 'investment');
 
   const [category, setCategory] = useState('');
@@ -57,13 +61,14 @@ export function InvestmentDepositSheet({ open, preselectCategory, accountBalance
 
   useEffect(() => {
     if (!open) return;
+    draftIds.current={seriesId:crypto.randomUUID(),groupId:crypto.randomUUID()};
     const lastAcc = localStorage.getItem('sunny:lastAccount');
     setCategory(preselectCategory && investCats.some(c => c.id === preselectCategory)
       ? preselectCategory : (investCats[0]?.id ?? ''));
     setAmount(''); setDate(today());
     setAccount((lastAcc && visibleAccounts.some(a => a.id === lastAcc)) ? lastAcc : (visibleAccounts[0]?.id ?? ''));
     setFee(''); setTfr(''); setNotes('');
-    setIsRecurring(false); setRecurringRule({ freq: 'monthly', mode: 'interval', interval: 1 }); setRecurringUntil('');
+    setIsRecurring(defaultRecurring); setRecurringRule({ freq: 'monthly', mode: 'interval', interval: 1 }); setRecurringUntil('');
     setSpreadChoice('none'); setSpreadCustom('');
     setAccountError(''); setAmountError(false); setSaving(false); setSaveError(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,7 +100,7 @@ export function InvestmentDepositSheet({ open, preselectCategory, accountBalance
     const recurring: RecurrenceRule | undefined = isRecurring
       ? { ...recurringRule, anchorDate: recurringRule.mode === 'interval' ? date : undefined, until: recurringUntil || undefined }
       : undefined;
-    const seriesId = isRecurring ? crypto.randomUUID() : undefined;
+    const seriesId = isRecurring ? draftIds.current.seriesId : undefined;
 
     const txs = buildInvestmentDeposit({
       category, amount: value, date, account,
@@ -103,9 +108,12 @@ export function InvestmentDepositSheet({ open, preselectCategory, accountBalance
       notes: notes || undefined,
       fee: parseNum(fee) || undefined,
       tfr: isPension ? parseNum(tfr) || undefined : undefined,
-      recurring, seriesId,
+      recurring, seriesId,groupId:parseNum(fee)>0?draftIds.current.groupId:undefined,
       statsSpreadMonths: spreadMonths,
     });
+    if(isRecurring&&investmentAutomation?.positions[category]){
+      for(const row of txs)if(row.type==='expense'){row.recurring=recurring;row.seriesId=draftIds.current.seriesId+'-fee';}
+    }
     // Past-dated recurring series: materialize overdue occurrences right away.
     const todayISO = today();
     const docs = txs.flatMap(d => expandRecurringOnCreate(d, todayISO));
@@ -298,4 +306,15 @@ export function InvestmentDepositSheet({ open, preselectCategory, accountBalance
       </form>
     </SheetShell>
   );
+}
+
+export function InvestmentDepositSheet(props:Props){
+ const {investmentAutomation:a,visibleCategories}=useSettings();
+ const [selected,setSelected]=useState<string|undefined>();
+ useEffect(()=>{setSelected(undefined);},[props.open,props.preselectCategory]);
+ const categoryId=props.preselectCategory??selected;
+ const p=categoryId?a?.positions[categoryId]:undefined;
+ if(props.open&&Object.keys(a?.positions??{}).length&&!categoryId&&!props.forceLegacy)return <SheetShell open title="Versa" onClose={props.onClose} onBack={props.onBack}><p className="text-sm text-secondary">Scegli la posizione</p>{visibleCategories.filter(c=>c.kind==='investment').map(c=><button key={c.id} className="w-full text-left min-h-[48px] py-3 border-b border-divider text-primary" onClick={()=>setSelected(c.id)}>{c.icon} {c.label}</button>)}</SheetShell>;
+ if(props.open&&p&&!props.forceLegacy)return <AutomaticOperationSheet position={p} kind="buy" onClose={props.onClose} onBack={props.onBack}/>;
+ return <LegacyInvestmentDepositSheet {...props} preselectCategory={categoryId}/>;
 }

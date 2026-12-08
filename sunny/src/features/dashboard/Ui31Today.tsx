@@ -16,7 +16,7 @@ import { todayRomeISO } from '../../shared/romeDate';
 import './ui31-today.css';
 interface Props {
   balanceKnown?:boolean;
-  transactionsLoading?:boolean;transactionsError?:string|null;rawTransactions?:Transaction[];user?:User;userId?:string;greeting?:string;transactions:Transaction[];projected?:Transaction[];liquidity:number;netWorth:number;
+  transactionsLoading?:boolean;transactionsError?:string|null;rawTransactions?:Transaction[];user?:User;greeting?:string;transactions:Transaction[];liquidity:number;netWorth:number;
   priority?:ReactNode;additionalPriorities?:ReactNode;additionalPriorityCount?:number;
   onEditTransaction?:(transaction:Transaction)=>void;onImportCSV:()=>void;
 }

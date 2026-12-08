@@ -21,6 +21,7 @@
 import { isAdminUser } from './featureFlags';
 
 export type FeatureFlag =
+  | 'investment_auto_valuation'
   | 'wealth_v2'
   | 'available_cash'
   | 'forecast_unified'
@@ -42,6 +43,7 @@ export interface FlagUser { uid?: string | null }
 
 /** Current rollout stage per flag. Advance stages HERE only. */
 export const FEATURE_ROLLOUT: Record<FeatureFlag, RolloutStage> = {
+  investment_auto_valuation: { stage: 'admin' },
   wealth_v2:        { stage: 'admin' },
   available_cash:   { stage: 'admin' },
   forecast_unified: { stage: 'admin' },

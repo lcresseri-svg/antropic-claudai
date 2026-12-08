@@ -12,8 +12,8 @@ import { useEscapeKey } from '../../shared/hooks/useEscapeKey';
  * l'animazione di salita vale solo dove la sheet sale davvero, sopra `sm`
  * diventa una comparsa in scala, che su un mouse è più corretta.
  */
-export function SheetShell({ open, title, subtitle, onClose, onBack, children, draftSignature, saving }: {
-  draftSignature?: string; saving?: boolean; open: boolean; title: string; subtitle?: ReactNode; onClose: () => void; onBack?: () => void; children: ReactNode;
+export function SheetShell({ open, title, subtitle, onClose, onBack, children, draftSignature, saving, overlayZIndex }: {
+  overlayZIndex?: number; draftSignature?: string; saving?: boolean; open: boolean; title: string; subtitle?: ReactNode; onClose: () => void; onBack?: () => void; children: ReactNode;
 }) {
   const ui3=useUiVersion()==='3.0';
   const dismiss=useDraftDismiss({open,signature:draftSignature??'',saving,onClose});
@@ -21,7 +21,7 @@ export function SheetShell({ open, title, subtitle, onClose, onBack, children, d
   useEscapeKey(requestClose, open&&!dismiss.confirm);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
+    <div style={overlayZIndex===undefined?undefined:{zIndex:overlayZIndex}} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3"
       onClick={e => { if (e.target === e.currentTarget) requestClose(); }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in-fast" />
       {/* The card is a fixed mask (header stays put); only the content window

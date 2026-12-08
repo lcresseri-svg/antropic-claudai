@@ -1,3 +1,4 @@
+import {useAutomaticFixture,fixtureCategories} from './automaticInvestmentFixture';
 import {legacyMacroDefinitions} from '../src/shared/macroCategories';
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES, FALLBACK_ACCOUNT, FALLBACK_CATEGORY } from '../src/defaults';
@@ -152,6 +153,7 @@ if(params.has('edgeCategories')){
 }
 
 function useFixtureSettings() {
+  const investmentAutomation=useAutomaticFixture();
   const [themePreference,setTheme] = useState<'light'|'dark'|'system'>(params.get('theme') === 'dark' ? 'dark' : 'light');
   const media = matchMedia('(prefers-color-scheme: dark)');
   const [deviceDark, setDeviceDark] = useState(media.matches);
@@ -172,8 +174,9 @@ function useFixtureSettings() {
   const [insightDepth,saveInsightDepth]=useState<'medium'|'advanced'|'minimal'>('medium');
   const [aiCoachWidgetEnabled,saveAiCoachWidgetEnabled]=useState(false);
   useLayoutEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); },[theme]);
-  return { macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:cats,accounts:accs,visibleCategories:cats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,themePreference,
-    getCat:(id:string)=>cats.find(c=>c.id===id)??FALLBACK_CATEGORY(id),getAcc:(id:string)=>accs.find(a=>a.id===id)??FALLBACK_ACCOUNT(id),
+  const effectiveCats=fixtureCategories(cats,investmentAutomation);
+  return { investmentAutomation,macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:effectiveCats,accounts:accs,visibleCategories:effectiveCats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,themePreference,
+    getCat:(id:string)=>effectiveCats.find(c=>c.id===id)??FALLBACK_CATEGORY(id),getAcc:(id:string)=>accs.find(a=>a.id===id)??FALLBACK_ACCOUNT(id),
     homeOrder,saveHomeOrder,enableInvestments,saveEnableInvestments,includeInvestments,saveIncludeInvestments,
     enableBudget,saveEnableBudget,aiEnabled,saveAiEnabled,aiCoachWidgetEnabled,saveAiCoachWidgetEnabled,
     cashReserve,saveCashReserve,insightDepth,saveInsightDepth,detailedInvestments:true,settingsLoaded:!params.has('loadingSettings'),
@@ -193,9 +196,10 @@ if(params.has('pianoCase'))Object.assign(monthly,{savingsTarget:400,incomeBudget
   planningV3:{schemaVersion:1,inputsReviewedAt:1,cashInvestmentBudgets:{azioni_etf:200}}});
 const noop=()=>{};
 function useFixtureBudget(){
-  const [history,setHistory]=useState<MonthlyBudget[]>(params.has('empty')?[]:[monthly,{...monthly,month:iso(-1,1).slice(0,7)}]);
+  const [history,setHistory]=useState<MonthlyBudget[]>(params.has('empty')?[]:[monthly,{...monthly,month:iso(-1,1).slice(0,7)},
+    ...(params.has('wrappedPastGoal') ? [{...monthly,month:'2026-01',wrappedSavingsTarget:225}] : [])]);
   const [writes,setWrites]=useState(0),[conflicted,setConflicted]=useState(false);
-  const saveMonthlyBudget=async(month:string,draft:MonthlyBudget,expected:number|null)=>{
+  const saveMonthlyBudget=async(month:string,draft:MonthlyBudget,expected:number|null,archiveWrappedTarget=false)=>{
     validateMonthlyBudget(draft);
     if(params.has('slowSave'))await new Promise(r=>setTimeout(r,2500));
     if(params.has('failSave')||!navigator.onLine)throw new Error('Offline: bozza locale conservata. Riprova quando la rete è disponibile.');
@@ -205,7 +209,7 @@ function useFixtureBudget(){
       throw new Error('Il piano è stato modificato altrove. Bozza conservata.');
     }
     if(revisionOf(current)!==expected)throw new Error('Il piano è stato modificato altrove.');
-    const next={...draft,revision:(current?.revision??0)+1};
+    const next={...draft,...(archiveWrappedTarget ? {wrappedSavingsTarget:draft.savingsTarget} : {}),revision:(current?.revision??0)+1};
     setHistory(h=>[...h.filter(p=>p.month!==month),next]);setWrites(n=>n+1);return next;
   };
   return {budget,currentMonth,monthly,monthlyStatus:'confirmed',monthlySource:'manual',budgetHistory:history,hasBudget:true,showBudgetPrompt:false,
