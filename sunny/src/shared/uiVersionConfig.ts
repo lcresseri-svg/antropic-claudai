@@ -11,7 +11,7 @@ export interface UiVersionConfig {
 /** Change here, then rebuild. Presentation only: never grants feature/data access.
  * Rollback: forceEveryone: '2.0'. Public rollout: forceEveryone: '3.0'. */
 export const UI_VERSION_CONFIG: UiVersionConfig = {
-  everyone: '3.0',
+  everyone: '2.0',
   pilotAdmin: '3.0',
   pilotAdminUids: ['qPtCOJGRrwOZ2EfjxMHwW6ZISXX2'],
   forceEveryone: null,

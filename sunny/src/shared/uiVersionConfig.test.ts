@@ -7,16 +7,16 @@ const config: UiVersionConfig = {
 };
 
 describe('UI version visibility, independent of feature authorization', () => {
-  it('uses UI3 for authenticated accounts by default', () => {
+  it('defaults to UI3 for the admin pilot and UI2 for ordinary accounts', () => {
     expect(resolveUiVersion(pilot)).toBe('3.0');
-    expect(resolveUiVersion({ uid: 'ordinary' })).toBe('3.0');
+    expect(resolveUiVersion({ uid: 'ordinary' })).toBe('2.0');
     expect(resolveUiVersion(null)).toBe('2.0');
   });
   it('honors a valid preference only for an authenticated admin', () => {
     expect(canSelectUiVersion(pilot)).toBe(true);
     expect(resolveUiVersion(pilot, undefined, '2.0')).toBe('2.0');
     expect(resolveUiVersion(pilot, config, 'legacy')).toBe('3.0');
-    expect(resolveUiVersion({ uid: 'ordinary' }, undefined, '2.0')).toBe('3.0');
+    expect(resolveUiVersion({ uid: 'ordinary' }, undefined, '3.0')).toBe('2.0');
     expect(canSelectUiVersion({ uid: 'ordinary' })).toBe(false);
     expect(canSelectUiVersion(null)).toBe(false);
   });

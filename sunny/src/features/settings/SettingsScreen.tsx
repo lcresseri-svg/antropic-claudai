@@ -284,7 +284,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
 
   // Reusable settings rows/blocks. The granular sub-screens compose
   // these individually; the legacy combined "Generali" page renders them all.
-  const rowTheme = (
+  const rowTheme = ui3 ? (
     <label className="sunny-theme-control">
       <span>Tema</span>
       <select value={themePreference} onChange={event => {
@@ -296,6 +296,9 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
         <option value="system">Auto</option>
       </select>
     </label>
+  ) : (
+    <ToggleRow icon="🌙" label="Tema scuro" sub={theme === 'dark' ? 'Attivo' : 'Non attivo'}
+      on={theme === 'dark'} onToggle={() => saveTheme(theme === 'dark' ? 'light' : 'dark')} />
   );
   const rowUiVersion = selectUiVersion && (
     <SwitchRow icon="📱" color="#B5A8C8" label="Usa interfaccia UI3"
@@ -500,7 +503,8 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
                 <Row icon="🗂️" color="#6FA8DC" label="Conti e categorie" sub="Saldi, emoji e ordine" onClick={()=>enterSub('gestione')}/>
               </MenuSection>}
               <MenuSection title={ui3?'Funzioni':"Come si comporta l'app"} query={menuQuery}>
-                {!ui3 && !selectUiVersion && rowTheme}
+                {!ui3 && !selectUiVersion && <SwitchRow icon="🌙" color="#8B8B8B" label="Tema scuro" sub="Chiaro o scuro"
+                  on={theme === 'dark'} onToggle={() => saveTheme(theme === 'dark' ? 'light' : 'dark')} />}
                 <SwitchRow icon="🎯" color="#E6B95C" label="Piano e budget" sub="Limiti di spesa e previsioni"
                   on={enableBudget} onToggle={() => saveEnableBudget(!enableBudget)} />
                 {isAdmin && (

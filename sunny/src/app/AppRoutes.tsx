@@ -104,7 +104,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
   } = useSettings();
 
   const [selection, setSelection] = useState<{ id: string; location: string } | null>(null);
-  const movement = selection?.location === location.key ? tx.transactions.find(t => t.id === selection.id) : undefined;
+  const movement = ui3 && selection?.location === location.key ? tx.transactions.find(t => t.id === selection.id) : undefined;
   const openMovement = (transaction: Transaction) => {
     if (!ui3 || transaction.projected || transaction.recurring || transaction.seriesId || isCreditCardSettlement(transaction)) {
       editing.openEdit(transaction);
@@ -186,10 +186,10 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
             />
           </div>
         } />
-        <Route path="/liquidity" element={<div className={page(W.wide)}>
+        <Route path="/liquidity" element={ui3 ? <div className={page(W.wide)}>
           <LiquidityScreen transactions={tx.transactions} liquidity={tx.liquidity} balances={tx.accountBalances}
             deferred={tx.creditCardBalances} loading={tx.loading} error={tx.error} onOpenMovement={openMovement}/>
-        </div>}/>
+        </div> : <Navigate to="/account-balance" replace />}/>
         <Route path="/investments" element={
           !enableInvestments ? <Navigate to="/" replace /> : (
             <div className={page(W.wide)}>
@@ -199,7 +199,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
                 monthlyInvestments={tx.monthlyInvestments}
                 trend={tx.trend}
                 transactions={tx.transactions}
-                userId={ui3 ? user.uid : undefined} onAddTransactions={tx.addTransactions} accountBalances={tx.accountBalances} deferredBalances={tx.creditCardBalances}
+                userId={ui3 ? user.uid : undefined} onAddTransactions={tx.addTransactions} accountBalances={ui3 ? tx.accountBalances : undefined} deferredBalances={ui3 ? tx.creditCardBalances : undefined}
               />
             </div>
           )
