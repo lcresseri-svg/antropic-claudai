@@ -9,18 +9,21 @@ function render(aiEnabled = false, showCommitments = false, route = '/') {
     createElement(AdaptiveNav, { onAdd() {}, onImport() {}, aiEnabled, showCommitments })));
 }
 
-describe('UI3.1 navigation adapts three primary destinations', () => {
-  it('offers three stable destinations, a month shortcut and a separate add action', () => {
+describe('UI3.1 navigation adapts four primary destinations', () => {
+  it('offers four stable destinations and a separate add action', () => {
     const html = render();
-    expect((html.match(/data-ui31-primary="true"/g) ?? [])).toHaveLength(3);
-    for (const label of ['Oggi', 'Patrimonio', 'Il tuo mese', 'Movimenti', 'Aggiungi movimento']) expect(html).toContain(label);
+    expect((html.match(/data-ui31-primary="true"/g) ?? [])).toHaveLength(4);
+    for (const label of ['Oggi', 'Patrimonio', 'Piano', 'Movimenti', 'Aggiungi movimento']) expect(html).toContain(label);
     expect(html).toContain('href="/budget"');
     expect(html).toContain('Salta al contenuto');
   });
-  it.each(['/budget', '/commitments', '/income', '/category-spending', '/insights'])('keeps Oggi selected inside its tools: %s', route => {
+  it.each(['/commitments', '/income', '/category-spending', '/insights'])('keeps Oggi selected inside its tools: %s', route => {
     expect(render(false, true, route)).toMatch(/aria-current="page"[^>]*data-ui31-primary="true"[^>]*href="\/"/);
   });
-  it.each(['/wealth', '/investments', '/account-balance', '/wealth-history'])('keeps Patrimonio selected inside its details: %s', route => {
+  it('selects Piano for the monthly plan', () => {
+    expect(render(false, true, '/budget')).toMatch(/aria-current="page"[^>]*data-ui31-primary="true"[^>]*href="\/budget"/);
+  });
+  it.each(['/wealth', '/liquidity', '/investments', '/account-balance', '/wealth-history'])('keeps Patrimonio selected inside its details: %s', route => {
     expect(render(false, true, route)).toMatch(/aria-current="page"[^>]*data-ui31-primary="true"[^>]*href="\/wealth"/);
   });
   it('never creates a coach dead link when AI is disabled', () => {

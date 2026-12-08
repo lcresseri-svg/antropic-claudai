@@ -1,5 +1,5 @@
 import { useUiVersion } from '../shared/providers/UiVersionProvider';
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import type { User } from 'firebase/auth';
 import { useSettings } from '../shared/providers/settings';
@@ -14,11 +14,14 @@ import { BudgetDisabled } from '../features/budget/BudgetDisabled';
 import { applyMonthlyBudgetEdit, initMonthlyBudget } from '../features/budget/monthlyBudget';
 import { revisionOf } from '../features/budget/monthlyBudgetStore';
 import type { useTransactionEditing } from './useTransactionEditing';
-import type { ApplePayPendingPayment } from '../types';
+import type { ApplePayPendingPayment, Transaction } from '../types';
+import { MovementDetail } from '../features/transactions/MovementDetail';
+import { isCreditCardSettlement } from '../../../functions/src/domain/creditCards';
 import { ApplePayPendingCard } from '../features/applePay/ApplePayPendingCard';
 
 // Non-essential screens load on demand: the home renders immediately while the
 // rest of the bundle stays out of the critical path.
+const LiquidityScreen = lazy(() => import('../features/wealth/LiquidityScreen').then(m => ({ default: m.LiquidityScreen })));
 const InvestmentsScreen = lazy(() => import('../features/dashboard/InvestmentsScreen').then(m => ({ default: m.InvestmentsScreen })));
 const CategorySpendingScreen = lazy(() => import('../features/dashboard/CategorySpendingScreen').then(m => ({ default: m.CategorySpendingScreen })));
 const IncomeScreen = lazy(() => import('../features/dashboard/IncomeScreen').then(m => ({ default: m.IncomeScreen })));
@@ -103,6 +106,20 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
     enableInvestments, enableBudget, aiEnabled, insightDepth,
   } = useSettings();
 
+  const [selection, setSelection] = useState<{ id: string; location: string } | null>(null);
+  const movement = ui3 && selection?.location === location.key ? tx.transactions.find(t => t.id === selection.id) : undefined;
+  const openMovement = (transaction: Transaction) => {
+    if (!ui3 || transaction.projected || transaction.recurring || transaction.seriesId || isCreditCardSettlement(transaction)) {
+      editing.openEdit(transaction);
+    } else {
+      setSelection({ id: transaction.id, location: location.key });
+    }
+  };
+  const actOnMovement = (action: () => void) => {
+    setSelection(null);
+    requestAnimationFrame(action);
+  };
+
   // Portfolio snapshot for the insight engine: paid-in capital (versato) and
   // current market value (controvalore = each investment category's currentValue,
   // falling back to the deposited capital when no market value is set).
@@ -135,7 +152,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
           <DashboardV2
             user={user} rawTransactions={tx.allTransactions} transactionsLoading={tx.loading} transactionsError={tx.error}
             paymentPriority={applePayCard} paymentPriorityCount={applePayPayments.length} hasPaymentPriority={applePayPayments.length>0 || !!applePayError}
-            onEditTransaction={editing.openEdit}
+            onEditTransaction={openMovement}
             greeting={brand}
             netWorth={tx.netWorth} liquidity={tx.liquidity} investmentTotal={tx.investmentTotal} investmentMarketTotal={tx.investmentMarketTotal} investmentValuationEnabled={tx.investmentValuationEnabled}
             monthlyIncome={tx.monthlyIncome} monthlyExpenses={tx.monthlyExpenses}
@@ -172,6 +189,10 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
             />
           </div>
         } />
+        <Route path="/liquidity" element={ui3 ? <div className={page(W.wide)}>
+          <LiquidityScreen transactions={tx.transactions} liquidity={tx.liquidity} balances={tx.accountBalances}
+            deferred={tx.creditCardBalances} loading={tx.loading} error={tx.error} onOpenMovement={openMovement}/>
+        </div> : <Navigate to="/account-balance" replace />}/>
         <Route path="/investments" element={
           !enableInvestments ? <Navigate to="/" replace /> : (
             <div className={page(W.wide)}>
@@ -181,7 +202,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
                 monthlyInvestments={tx.monthlyInvestments}
                 trend={tx.trend}
                 transactions={tx.transactions}
-                onAddTransactions={tx.addTransactions}
+                userId={ui3 ? user.uid : undefined} onAddTransactions={tx.addTransactions} accountBalances={ui3 ? tx.accountBalances : undefined} deferredBalances={ui3 ? tx.creditCardBalances : undefined}
               />
             </div>
           )
@@ -221,7 +242,7 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
                 ricerca e selezione multipla. */}
             <TransactionList key={ui3?location.key:undefined}
               transactions={tx.transactions} projected={editing.projected}
-              onEdit={editing.openEdit} onDelete={tx.deleteTransaction}
+              onEdit={openMovement} onDelete={tx.deleteTransaction}
               onBulkUpdate={tx.updateTransactions} onBulkDelete={tx.deleteTransactions}
               onAdd={editing.openAdd}
               onRefund={editing.openSelectedRefund}
@@ -348,6 +369,9 @@ export function AppRoutes({ user, brand, tx, budget, editing, applePayPayments, 
         } />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {movement && <MovementDetail movement={movement} transactions={tx.transactions}
+        onClose={() => setSelection(null)} onEdit={() => actOnMovement(() => editing.openEdit(movement))}
+        onRefund={() => actOnMovement(() => editing.openRefund(movement.id))}/> }
     </Suspense>
   );
 }

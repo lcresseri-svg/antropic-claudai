@@ -1,3 +1,4 @@
+import { accountDelta } from '../../shared/financialFlow';
 import {AutomaticOperationSheet} from './AutomaticInvestmentControls';
 import { useState, useEffect, useRef } from 'react';
 import { RecurrenceEditor } from '../transactions/RecurrenceEditor';
@@ -14,6 +15,8 @@ interface Props {
   defaultRecurring?: boolean;
   open: boolean;
   preselectCategory?: string;
+  accountBalances?: Record<string, number>;
+  deferredBalances?: Record<string, number>;
   /** MUST resolve only after the atomic commit (movement + controvalore):
    *  the sheet stays open with a Retry on failure — no partial states. */
   onSave: (txs: Omit<Transaction, 'id'>[]) => Promise<void> | void;
@@ -34,7 +37,7 @@ export const SPREAD_CHOICES: { value: number | 'none' | 'custom'; label: string 
 
 /** "Versa" — investment deposit form. Same logic as the historical
  *  TransactionModal investment path, via buildInvestmentDeposit. */
-function LegacyInvestmentDepositSheet({ open, preselectCategory, onSave, onClose, onBack, defaultRecurring=false }: Props) {
+function LegacyInvestmentDepositSheet({ open, preselectCategory, accountBalances, deferredBalances, onSave, onClose, onBack, defaultRecurring=false }: Props) {
   const { investmentAutomation,visibleCategories, visibleAccounts, detailedInvestments } = useSettings();
   const draftIds=useRef({seriesId:crypto.randomUUID(),groupId:crypto.randomUUID()});
   const investCats = visibleCategories.filter(c => c.kind === 'investment');
@@ -51,6 +54,7 @@ function LegacyInvestmentDepositSheet({ open, preselectCategory, onSave, onClose
   const [recurringUntil, setRecurringUntil] = useState('');
   const [spreadChoice, setSpreadChoice] = useState<'none' | 'custom' | number>('none');
   const [spreadCustom, setSpreadCustom] = useState('');
+  const [accountError, setAccountError] = useState('');
   const [amountError, setAmountError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -66,7 +70,7 @@ function LegacyInvestmentDepositSheet({ open, preselectCategory, onSave, onClose
     setFee(''); setTfr(''); setNotes('');
     setIsRecurring(defaultRecurring); setRecurringRule({ freq: 'monthly', mode: 'interval', interval: 1 }); setRecurringUntil('');
     setSpreadChoice('none'); setSpreadCustom('');
-    setAmountError(false); setSaving(false); setSaveError(false);
+    setAccountError(''); setAmountError(false); setSaving(false); setSaveError(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -87,8 +91,12 @@ function LegacyInvestmentDepositSheet({ open, preselectCategory, onSave, onClose
     if (saving) return; // no double submit
     const value = parseNum(amount);
     if (!value || value <= 0) { setAmountError(true); return; }
-    if (!category) return;
-
+    setAccountError('');
+    if (!selCat) return;
+    if ((!account && !canNoAccount) || (account && !visibleAccounts.some(item => item.id === account))) {
+      setAccountError('Scegli un conto valido per il versamento.');
+      return;
+    }
     const recurring: RecurrenceRule | undefined = isRecurring
       ? { ...recurringRule, anchorDate: recurringRule.mode === 'interval' ? date : undefined, until: recurringUntil || undefined }
       : undefined;
@@ -109,6 +117,16 @@ function LegacyInvestmentDepositSheet({ open, preselectCategory, onSave, onClose
     // Past-dated recurring series: materialize overdue occurrences right away.
     const todayISO = today();
     const docs = txs.flatMap(d => expandRecurringOnCreate(d, todayISO));
+
+    if (account && accountBalances) {
+      const realizedCash = docs.filter(item => !item.recurring && item.date <= todayISO)
+        .reduce((cash, item) => cash - accountDelta({ ...item, id: '' }, account), 0);
+      const available = (accountBalances[account] ?? 0) - (deferredBalances?.[account] ?? 0);
+      if (realizedCash > 0 && Math.round(realizedCash * 100) > Math.round(available * 100)) {
+        setAccountError('Il saldo disponibile sul conto non copre il versamento.');
+        return;
+      }
+    }
 
     setSaving(true);
     setSaveError(false);
@@ -273,6 +291,7 @@ function LegacyInvestmentDepositSheet({ open, preselectCategory, onSave, onClose
           </EffectCard>
         )}
 
+        {accountError && <p role="alert" className="text-sm text-red">{accountError}</p>}
         {saveError && (
           <p className="text-xs text-red px-1 leading-snug">
             Salvataggio non riuscito: nessun dato è stato scritto (movimento e controvalore

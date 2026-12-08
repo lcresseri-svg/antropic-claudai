@@ -75,7 +75,7 @@ function LegacyInvestmentWithdrawSheet({ open, investmentByCategory, preselectCa
     if (!(cvN > 0)) { setError('Inserisci il controvalore attuale della posizione.'); return; }
     if (!(amountN > 0)) { setError('Inserisci un importo valido.'); return; }
     if (amountN > cvN) { setError('Non puoi disinvestire più del controvalore attuale.'); return; }
-    if (!toAccount) { setError('Scegli il conto di destinazione.'); return; }
+    if (!visibleAccounts.some(account => account.id === toAccount)) { setError('Scegli il conto di destinazione.'); return; }
 
     const result = buildInvestmentWithdrawal({
       category, categoryLabel: selCat?.label ?? category,

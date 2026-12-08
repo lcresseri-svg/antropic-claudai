@@ -1,18 +1,31 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState, useId, useSyncExternalStore, type ReactNode, type SetStateAction, type Dispatch } from 'react';
 import type { UserLike } from '../featureFlags';
-import { resolveUiVersion, type UiVersion } from '../uiVersionConfig';
+import { canSelectUiVersion, resolveUiVersion, type UiVersion } from '../uiVersionConfig';
 import { createNoticeQueue } from '../uiNoticeQueue';
 
 const UiVersionContext = createContext<UiVersion>('2.0');
+const UiVersionSwitchContext = createContext<((version: UiVersion) => void) | null>(null);
+const preferenceKey = (uid: string) => `sunny:admin-ui-version:${uid}`;
 const SessionContext = createContext<Map<string,unknown> | null>(null);
 const NoticeContext = createContext<ReturnType<typeof createNoticeQueue> | null>(null);
 const noSubscription=()=>()=>{};
 const emptySnapshot=()=>null;
 
-/** Applied before paint, including portals. No storage, remote config or user preference.
- * The authenticated subtree is keyed by UID in App; account switches discard drafts. */
+/** Apply the selected presentation before paint, including portals. */
 export function UiVersionProvider({ user, children }: { user: UserLike | null; children: ReactNode }) {
-  const version = resolveUiVersion(user);
+  const preferenceUid = canSelectUiVersion(user) ? user?.uid : null;
+  const stored = useMemo(() => {
+    if (!preferenceUid) return null;
+    try { return localStorage.getItem(preferenceKey(preferenceUid)); }
+    catch { return null; }
+  }, [preferenceUid]);
+  const [selection, setSelection] = useState<{ uid: string; version: UiVersion }>();
+  const preference = selection && selection.uid === preferenceUid ? selection.version : stored;
+  const version = resolveUiVersion(user, undefined, preference);
+  const selectVersion = preferenceUid ? (next: UiVersion) => {
+    setSelection({ uid: preferenceUid, version: next });
+    try { localStorage.setItem(preferenceKey(preferenceUid), next); } catch { /* Keep the choice for this session. */ }
+  } : null;
   const session = useMemo(() => new Map<string,unknown>(), [user?.uid,version]);
   const notices = useMemo(createNoticeQueue,[user?.uid,version]);
   useLayoutEffect(() => {
@@ -20,10 +33,17 @@ export function UiVersionProvider({ user, children }: { user: UserLike | null; c
     root.dataset.uiVersion = version;
     return () => { delete root.dataset.uiVersion; };
   }, [version]);
-  return <UiVersionContext.Provider value={version}><SessionContext.Provider value={session}><NoticeContext.Provider value={notices}>{children}</NoticeContext.Provider></SessionContext.Provider></UiVersionContext.Provider>;
+  return <UiVersionContext.Provider value={version}>
+    <UiVersionSwitchContext.Provider value={selectVersion}>
+      <SessionContext.Provider value={session}>
+        <NoticeContext.Provider value={notices}>{children}</NoticeContext.Provider>
+      </SessionContext.Provider>
+    </UiVersionSwitchContext.Provider>
+  </UiVersionContext.Provider>;
 }
 
 export const useUiVersion = () => useContext(UiVersionContext);
+export const useAdminUiVersionSwitch = () => useContext(UiVersionSwitchContext);
 
 export function useUiNoticeSlot(open:boolean,priority:number) {
   const version=useUiVersion(), queue=useContext(NoticeContext),id=useId();

@@ -7,13 +7,15 @@ import type { MacroCategoryDef, AccountDef, CategoryDef, Transaction } from '../
 import { MonthlyBudget } from '../src/features/budget/monthlyBudget';
 import { revisionOf, validateMonthlyBudget } from '../src/features/budget/monthlyBudgetStore';
 
+export { canSelectUiVersion } from '../src/shared/uiVersionConfig.ts';
+
 const params = new URLSearchParams(location.search);
 const calendarToday = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Rome', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
 export const financeToday = /^\d{4}-\d{2}-\d{2}$/.test(params.get('financeDate') ?? '') ? params.get('financeDate')! : calendarToday;
 export const financeMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get('financeMonth') ?? '') ? params.get('financeMonth')! : calendarToday.slice(0,7);
 export const financeExpenseIds = ['finance-expense-60','finance-expense-40'];
-export function resolveUiVersion(user: { uid?: string | null } | null, config?: UiVersionConfig) {
-  return resolve(user, config ?? (params.get('ui') === '3' ? { ...UI_VERSION_CONFIG, pilotAdmin:'3.0' } : params.get('ui') === '2' ? { ...UI_VERSION_CONFIG, forceEveryone:'2.0' } : UI_VERSION_CONFIG));
+export function resolveUiVersion(user: { uid?: string | null } | null, config?: UiVersionConfig, preference?: string | null) {
+  return resolve(user, config ?? (params.get('ui') === '3' ? { ...UI_VERSION_CONFIG, pilotAdmin:'3.0' } : params.get('ui') === '2' ? { ...UI_VERSION_CONFIG, forceEveryone:'2.0' } : UI_VERSION_CONFIG), preference);
 }
 export const categories: CategoryDef[] = DEFAULT_CATEGORIES.map(c => c.kind === 'investment' ? { ...c, initialBalance: !params.has('financeCase') && !params.has('unknownBalance') && c.id === 'azioni_etf' ? 8000 : 0, currentValue: params.has('unknownBalance') ? undefined : !params.has('financeCase') && c.id === 'azioni_etf' ? 9600 : 0, subscriptionDate: '2025-01-01' } : c);
 export const accounts: AccountDef[] = params.has('financeCase') ? [
@@ -152,7 +154,15 @@ if(params.has('edgeCategories')){
 
 function useFixtureSettings() {
   const investmentAutomation=useAutomaticFixture();
-  const [theme,setTheme] = useState<'light'|'dark'>(params.get('theme') === 'dark' ? 'dark' : 'light');
+  const [themePreference,setTheme] = useState<'light'|'dark'|'system'>(params.get('theme') === 'dark' ? 'dark' : 'light');
+  const media = matchMedia('(prefers-color-scheme: dark)');
+  const [deviceDark, setDeviceDark] = useState(media.matches);
+  useLayoutEffect(() => {
+    const update = () => setDeviceDark(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const theme = themePreference === 'system' ? deviceDark ? 'dark' : 'light' : themePreference;
   const [macroCategories,setMacroCategories]=useState<MacroCategoryDef[]>(()=>[...legacyMacroDefinitions(categories),...investmentMacros,...wrappedSpendingMacros]);
   const [cats,setCats]=useState(categories), [accs,setAccs]=useState(accounts);
   const [homeOrder,saveHomeOrder]=useState<string[]>([]);
@@ -165,7 +175,7 @@ function useFixtureSettings() {
   const [aiCoachWidgetEnabled,saveAiCoachWidgetEnabled]=useState(false);
   useLayoutEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); },[theme]);
   const effectiveCats=fixtureCategories(cats,investmentAutomation);
-  return { investmentAutomation,macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:effectiveCats,accounts:accs,visibleCategories:effectiveCats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,
+  return { investmentAutomation,macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:effectiveCats,accounts:accs,visibleCategories:effectiveCats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,themePreference,
     getCat:(id:string)=>effectiveCats.find(c=>c.id===id)??FALLBACK_CATEGORY(id),getAcc:(id:string)=>accs.find(a=>a.id===id)??FALLBACK_ACCOUNT(id),
     homeOrder,saveHomeOrder,enableInvestments,saveEnableInvestments,includeInvestments,saveIncludeInvestments,
     enableBudget,saveEnableBudget,aiEnabled,saveAiEnabled,aiCoachWidgetEnabled,saveAiCoachWidgetEnabled,

@@ -208,7 +208,7 @@ export function useTransactionEditing(user: User, tx: Tx) {
   // Returns a Promise that settles with the underlying writes: the modal AWAITS
   // it for all existing edits and investments so failures keep the draft open.
   // Plain new movements retain their offline-safe path.
-  const handleSave = async (deleteIds: string[], create: Omit<Transaction, 'id'>[]): Promise<void> => {
+  const handleSave = async (deleteIds: string[], create: Omit<Transaction, 'id'>[], creationKey?: string): Promise<void> => {
     if (seriesEdit && editing?.recurring) create = futureSeriesPayloads(create, todayISO);
     if (!seriesEdit && editing?.seriesId && !editing.recurring) {
       create = create.map(data => ({ ...data, seriesOverride: data.recurring ? undefined : true }));
@@ -245,7 +245,7 @@ export function useTransactionEditing(user: User, tx: Tx) {
     if (editing && deleteIds.length === 1 && deleteIds[0] === editing.id && create.length === 1) {
       await tx.replaceInPlace(editing.id, {...create[0],createdAt:editing.createdAt ?? Date.now()});
     } else {
-      await tx.replaceGroup(deleteIds, create);
+      await tx.replaceGroup(deleteIds, create, creationKey);
     }
     // metrics: count brand-new adds only.
     if (!editing) logEvent(user.uid, 'tx_add');

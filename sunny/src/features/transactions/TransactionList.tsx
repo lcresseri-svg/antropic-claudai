@@ -129,9 +129,10 @@ export function TransactionList({ transactions, projected = [], onEdit, onDelete
   // state into that exact destination before navigation, without turning every
   // deep link into a shared global selection. The provider discards this RAM
   // on user/version changes.
-  const clearCriteria = (keys: string[], reset?: { period?: PeriodFilter; type?: TransactionType | 'all'; projected?: ProjView }) => {
+  const clearCriteria = (keys: string[], reset?: { period?: PeriodFilter; type?: TransactionType | 'all'; projected?: ProjView }, account?: string) => {
     const next = new URLSearchParams(searchParams);
     keys.forEach(key => next.delete(key));
+    if (account) next.set('account', account);
     if (ui3) {
       const display = { search, searchOpen, type: reset?.type ?? typeFilter,
         group: groupMode, sort: sortKey, direction: sortDir,
@@ -403,7 +404,7 @@ export function TransactionList({ transactions, projected = [], onEdit, onDelete
 
   const exitSelect = () => { if(bulkBusy)return;setBulkError('');setSelectMode(false); setSelected(new Set()); setConfirmDelete(false); };
 
-  const usedTypes = TYPE_ORDER.filter(t => transactions.some(tx => tx.type === t));
+  const usedTypes = TYPE_ORDER.filter(t => (ui3 && t !== 'investment') || transactions.some(tx => tx.type === t));
   // There are forecasts to govern if we have recurring projections OR any
   // future-dated one-off "previsti" — both feed the "Previsti" horizon filter.
   const hasUpcoming = projected.length > 0 || transactions.some(t => isPending(t, todayISO));
@@ -491,24 +492,33 @@ export function TransactionList({ transactions, projected = [], onEdit, onDelete
           </div>)}
 
       {ui3 && <div className="ui31-ledger-search">
-        <label htmlFor="movement-search" className="text-sm font-medium text-secondary">Cerca movimenti</label>
+        <label htmlFor="movement-search" className="sr-only">Cerca movimenti</label>
         <div className="flex items-center gap-2">
-          <input ref={searchInput} id="movement-search" type="search" aria-label="Cerca movimenti" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome, importo, data, conto…" className="min-w-0 flex-1 rounded-2xl bg-card px-4 py-3 text-primary" />
+          <input ref={searchInput} id="movement-search" type="search" aria-label="Cerca movimenti" value={search} onChange={e => setSearch(e.target.value)} placeholder="Descrizione, categoria o conto" className="min-w-0 flex-1 rounded-2xl bg-card px-4 py-3 text-primary" />
           {search && <button type="button" aria-label="Cancella ricerca" onClick={clearSearch} className="ui31-ledger-clear text-secondary">Cancella ricerca</button>}
         </div>
       </div>}
+
+      {ui3 && <label className="sunny-theme-control">
+        <span className="sr-only">Filtra per conto</span>
+        <select value={accFilter ?? ''} onChange={event => clearCriteria(['account'], undefined, event.target.value)}>
+          <option value="">Tutti i conti</option>
+          {accounts.filter(account => !account.archived || account.id === accFilter || transactions.some(t => t.account === account.id || t.toAccount === account.id)).map(account =>
+            <option key={account.id} value={account.id}>{account.label}</option>)}
+        </select>
+      </label>}
 
       {/* Una riga sola di filtri. Il pannello vive FUORI dallo scroller
           orizzontale, altrimenti verrebbe tagliato dall'overflow. */}
       <div className={ui3 ? "ui31-ledger-toolbar relative" : "relative"}>
         <div className="ui31-ledger-types flex gap-1.5 overflow-x-auto scrollbar-hide -mx-1 px-1 py-1">
           <PillBtn active={typeFilter === 'all'} onClick={() => setTypeFilter('all')}>
-            Tutte · {filtered.length}
+            {ui3 ? 'Tutti' : `Tutte · ${filtered.length}`}
           </PillBtn>
           {usedTypes.map(t => (
-            <PillBtn key={t} active={typeFilter === t} dot={typeColor(t, theme)}
+            <PillBtn key={t} active={typeFilter === t} dot={ui3 ? undefined : typeColor(t, theme)}
               onClick={() => setTypeFilter(typeFilter === t ? 'all' : t)}>
-              {TYPE_META[t].label}
+              {ui3 && t === 'transfer' ? 'Trasferimenti' : ui3 && t === 'refund' ? 'Storni' : TYPE_META[t].label}
             </PillBtn>
           ))}
           {!ui3 && filterButton}
@@ -605,7 +615,7 @@ export function TransactionList({ transactions, projected = [], onEdit, onDelete
       </div>
 
       {ui3 && <div className="ui31-ledger-context text-sm text-secondary">
-        <span>{explicitRange ? `${formatDateFull(explicitRange.from)} – ${formatDateFull(explicitRange.to)}` : dateFilter ? formatDateFull(dateFilter) : periodLabel}</span>
+        {(explicitRange || dateFilter || period !== 'all') && <span>{explicitRange ? `${formatDateFull(explicitRange.from)} – ${formatDateFull(explicitRange.to)}` : dateFilter ? formatDateFull(dateFilter) : periodLabel}</span>}
         <span>{filtered.length} {filtered.length === 1 ? 'movimento' : 'movimenti'}</span>
         {criteriaActive && <button type="button" onClick={resetCriteria} className="text-gold font-medium">Azzera filtri</button>}
       </div>}
@@ -696,12 +706,12 @@ export function TransactionList({ transactions, projected = [], onEdit, onDelete
         <div className="space-y-6 mt-1">
           {monthSections.map(sec => (
             <section key={sec.ym}>
-              <MonthSummaryHeader
+              {(!ui3 || selectMode) && <MonthSummaryHeader
                 ym={sec.ym} realized={sec.txs.filter(t => !isUpcoming(t))}
                 realizedCount={sec.realizedCount} upcomingCount={sec.upcomingCount}
                 net={groupSum(sec.txs)}
-              />
-              <div className="mt-3.5 space-y-3.5">
+              />}
+              <div className={ui3 ? "sunny-ledger-days" : "mt-3.5 space-y-3.5"}>
                 {sec.days.map(day => {
                   const total = day.upcoming ? groupProjectedSum(day.txs) : groupSum(day.txs);
                   return (

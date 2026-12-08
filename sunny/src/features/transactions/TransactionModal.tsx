@@ -47,7 +47,7 @@ interface Props {
    *  commit movimento+controvalore): loading state, no double submit, stays
    *  open with Retry on failure. Other types keep the offline-safe
    *  fire-and-forget behaviour. */
-  onSave: (deleteIds: string[], create: Omit<Transaction, 'id'>[]) => void | Promise<void>;
+  onSave: (deleteIds: string[], create: Omit<Transaction, 'id'>[], creationKey?: string) => void | Promise<void>;
 }
 
 /** Quante categorie stanno nella riga di chip prima di "altre ›". */
@@ -93,6 +93,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
 
   const [saving, setSaving] = useState(false);
   const saveLock = useRef(false);
+  const creationKey = useRef<string>();
   const [saveError, setSaveError] = useState<'investment' | 'ordinary' | 'staleSeries' | null>(null);
   const [amountError, setAmountError] = useState(false);
   const [categoryTouched, setCategoryTouched] = useState(false);
@@ -162,6 +163,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
     beforeInteraction.current = null;
     initializingDraft.current = true;
     saveLock.current = false;
+    creationKey.current = undefined;
     setConfirmDiscard(false);
     descriptionFocusRequested.current = false;
     if (editing) {
@@ -274,7 +276,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
   // non il solo ordine manuale di Impostazioni — che resta il tie-break a
   // parità di punteggio e l'ordine di partenza finché la storia è troppo corta
   // per dire qualcosa. La storia su cui si calcola è CONGELATA all'apertura:
-  // "Salva e aggiungi un'altra" riapre il form senza smontare la modale, e
+  // "Salva e aggiungi un’altra" riapre il form senza smontare la modale, e
   // senza questo fermo-immagine ogni movimento appena salvato rimescolerebbe i
   // chip sotto le dita fra un inserimento e il successivo.
   const frozenTxRef = useRef<Transaction[]>([]);
@@ -360,7 +362,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
     const involvesInvestment = editing?.type === 'investment'
       || create.some(t => t.type === 'investment')
       || groupTransfers.some(t => t.type === 'investment');
-    if (!involvesInvestment && !awaitSave) {
+    if (!involvesInvestment && (!awaitSave || (ui3 && !editing && !singleSave && !creationKey.current && navigator.onLine === false))) {
       Promise.resolve(onSave(deleteIds, create)).catch(e =>
         console.error('save failed', (e as { code?: string })?.code ?? e));
       if (keepOpen && !editing) { resetKeepContext(); } else { onClose(); }
@@ -371,7 +373,9 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
     setSaving(true);
     setSaveError(null);
     try {
-      await onSave(deleteIds, create);
+      const key = !editing && !singleSave && ui3 ? (creationKey.current ??= crypto.randomUUID()) : undefined;
+      await onSave(deleteIds, create, key);
+      creationKey.current = undefined;
       if (keepOpen && !editing) { resetKeepContext(); } else { onClose(); }
     } catch (error) {
       setSaveError(error instanceof Error && error.message.startsWith('La serie è cambiata') ? 'staleSeries' : involvesInvestment ? 'investment' : 'ordinary'); // Keep the draft mounted for retry.
@@ -597,7 +601,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
           {!editing && (ui3 || !quickMode) && onRegisterRefund && (
             <button type="button" onClick={() => onRegisterRefund(undefined)}
               className="w-full py-2.5 rounded-xl bg-elevated text-gold text-sm font-medium">
-              ↩︎ Registra storno di una spesa
+              Registra storno
             </button>
           )}
 
@@ -610,14 +614,14 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
 
       {/* The card hugs its content and stays at the bottom of the visible
           viewport. Long forms scroll inside the fixed header/footer mask. */}
-      <DialogSurface title={title ?? (seriesEdit ? 'Modifica serie' : editing ? 'Modifica movimento' : `Nuova ${TYPE_META[type].label.toLowerCase()}`)} onDismiss={requestClose} kind="editor" showEditorTitle={(ui3 || !quickMode) && availableTypes.length > 1}
+      <DialogSurface title={title ?? (seriesEdit ? 'Modifica serie' : editing ? 'Modifica movimento' : ui3 ? (type === 'transfer' ? 'Nuovo trasferimento' : type === 'expense' ? 'Nuova spesa' : `Nuova ${TYPE_META[type].label.toLowerCase()}`) : `Nuova ${TYPE_META[type].label.toLowerCase()}`)} onDismiss={requestClose} kind="editor" showEditorTitle={(ui3 || !quickMode) && availableTypes.length > 1}
         onChangeCapture={ui3 ? captureDraft : undefined}
         onPointerDownCapture={ui3 ? captureDraft : undefined}
         onKeyDownCapture={ui3 ? captureDraft : undefined}
         className={`${ui3 ? "ui31-movement-editor " : ""}movement-editor relative w-full max-w-none h-auto max-h-full sm:max-w-[560px] sm:h-auto sm:max-h-[88dvh] glass-elevated rounded-3xl sm:rounded-[26px] shadow-float overflow-hidden flex flex-col animate-sheet-up`}>
         {/* Testa: ✕ a sinistra, segmented al centro. Il titolo sparisce — con
             il tipo selezionato davanti agli occhi non diceva nulla di nuovo. */}
-        <div className="shrink-0 bg-[var(--modal-hdr-bg)] px-5 pt-5 pb-3 flex items-center gap-3">
+        <div className="ui31-movement-head shrink-0 bg-[var(--modal-hdr-bg)] px-5 pt-5 pb-3 flex items-center gap-3">
           <button type="button" onClick={requestClose} aria-label="Chiudi"
             className="w-8 h-8 rounded-full bg-elevated flex items-center justify-center text-secondary flex-none">✕</button>
           {(ui3 || !quickMode) && availableTypes.length > 1 ? (
@@ -627,7 +631,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
                 <button key={t} type="button" onClick={() => setType(t)} aria-pressed={ui3 ? type === t : undefined}
                   className={`py-1.5 rounded-lg text-[12px] font-semibold truncate transition-colors ${
                     type === t ? 'bg-primary text-bg' : 'text-secondary'}`}>
-                  {TYPE_META[t].label}
+                  {ui3 && t === 'expense' ? 'Spesa' : ui3 && t === 'transfer' ? 'Trasferimento' : TYPE_META[t].label}
                 </button>
               ))}
             </div>
@@ -663,6 +667,7 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
           {/* One editable amount at every size. Focus comes from the user's tap,
               so opening the editor never summons the native keyboard by itself. */}
           <div className="text-center pt-1">
+            {ui3 && <p className="sunny-amount-label">Importo in euro</p>}
             <div className="flex items-baseline justify-center gap-1.5">
               <input ref={amountInput} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
                 placeholder="0" value={amount}
@@ -1066,13 +1071,13 @@ export function TransactionModal({ open, editing, groupTransfers = [], seriesEdi
               <button type="submit" disabled={saving}
                 className="w-full py-3 rounded-2xl font-semibold transition-transform active:scale-[0.98] disabled:opacity-60"
                 style={ui3 ? { backgroundColor: 'var(--ui-accent)', color: 'var(--ui-on-accent)' } : { backgroundColor: typeColor(type, theme), color: typeOnColor(theme) }}>
-                {saving ? 'Salvataggio…' : saveError ? 'Riprova' : saveLabel ?? (editing ? 'Salva modifiche' : `Aggiungi ${TYPE_META[type].label.toLowerCase()}`)}
+                {saving ? 'Salvataggio…' : saveError ? 'Riprova' : saveLabel ?? (editing ? 'Salva modifiche' : ui3 ? (type === 'expense' ? 'Salva spesa' : `Salva ${TYPE_META[type].label.toLowerCase()}`) : `Aggiungi ${TYPE_META[type].label.toLowerCase()}`)}
               </button>
 
               {!editing && !singleSave && (
                 <button type="button" onClick={() => doSubmit(true)} disabled={saving}
                   className="w-full py-2.5 rounded-2xl text-sm font-medium text-secondary bg-elevated active:bg-card-hover transition-colors disabled:opacity-60">
-                  Salva e aggiungi un'altra
+                  Salva e aggiungi un’altra
                 </button>
               )}
             </div>

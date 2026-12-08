@@ -428,3 +428,25 @@ export function buildWealthNote(summary: WealthPeriodSummary): string {
   if (down(l) && down(inv)) return 'Il patrimonio è diminuito: sia la liquidità sia gli investimenti sono calati.';
   return 'Il patrimonio è diminuito nel periodo.';
 }
+
+/** Restrict reconstructed balances to dates covered by the included ledger.
+ * Opening balances carry no date, so they cannot establish earlier coverage. */
+export function buildRecentWealthHistory(
+  transactions: Transaction[],
+  accounts: AccountDef[],
+  categories: CategoryDef[],
+  period: '7d' | '1m' | '3m' | '6m' | '1y',
+  now: Date,
+): WealthPoint[] {
+  const today = dashboardToday(now);
+  const included = new Set(accounts.filter(a => !a.excludeFromNetWorth).map(a => a.id));
+  const first = transactions.reduce((earliest, t) => (
+    !t.recurring && !t.projected && t.date < earliest &&
+    (included.has(t.account) || (t.toAccount && included.has(t.toAccount)) || t.type === 'investment')
+      ? t.date : earliest
+  ), today);
+  const start = period === '7d' ? addDaysISO(today, -6) : getWealthRange(period, transactions, { now }).startISO;
+  return buildWealthHistory(transactions, accounts, categories, 'custom', {
+    now, customStart: first > start ? first : start, customEnd: today,
+  });
+}

@@ -1,3 +1,9 @@
+import type { CSSProperties } from 'react';
+import { BalanceTimeline, TimelinePeriod, wealthTimelinePeriods } from './BalanceTimeline';
+import { shiftMonthsISO } from './wealthAnalytics';
+import { useTodayRomeISO } from '../../shared/hooks/useTodayRomeISO';
+import { usePortfolioValuations } from '../investments/usePortfolioValuations';
+import { withdrawalProceeds } from '../investments/investmentPerformance';
 import './ui31Analysis.css';
 import { InvestmentPeriodSummaryCard } from './InvestmentPeriodSummaryCard';
 import { PortfolioValuationSummary } from './PortfolioValuationSummary';
@@ -7,7 +13,7 @@ import { useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Transaction, CategoryDef, FundType, FUND_TYPE_META, FUND_TYPE_ORDER, investSign } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
-import { formatCurrency, formatDate, formatDateFull, formatMonthShort, capitalize } from '../../utils';
+import { formatCurrency, formatDate, formatMonthShort, capitalize } from '../../utils';
 import { Donut } from './Donut';
 import { plusMinusLatente, isStaleValue } from '../investments/investmentTransactionBuilder';
 import { InvestmentDepositSheet } from '../investments/InvestmentDepositSheet';
@@ -26,6 +32,9 @@ interface Props {
   monthlyInvestments: number;
   trend: { key: string; income: number; expense: number; invest: number }[];
   transactions: Transaction[];
+  userId?: string;
+  accountBalances?: Record<string, number>;
+  deferredBalances?: Record<string, number>;
   onAddTransactions: (txs: Omit<Transaction, 'id'>[]) => Promise<void> | void;
 }
 
@@ -33,15 +42,18 @@ const GREEN = 'var(--accent-green)';
 const RED = 'var(--accent-red)';
 const AMBER = 'var(--accent)';
 
-export function InvestmentsScreen({ investmentByCategory, investmentTotal, monthlyInvestments, trend, transactions, onAddTransactions }: Props) {
+export function InvestmentsScreen({ investmentByCategory, investmentTotal, monthlyInvestments, trend, transactions, onAddTransactions, accountBalances, deferredBalances, userId }: Props) {
   const navigate = useNavigate();
   // Allocation lists enumerate VISIBLE investment categories (archived ones are
   // hidden); getCat still resolves archived categories on the operations rows.
   const { getCat, getAcc, categories, visibleCategories, macroCategories, detailedInvestments, saveCurrentValue } = useSettings();
 
+  const todayISO = useTodayRomeISO();
+  const valuationHistory = usePortfolioValuations(userId, todayISO);
+  const [marketPeriod, setMarketPeriod] = useState<TimelinePeriod>('1m');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [depositPreselect, setDepositPreselect] = useState<string>();
   const [depositOpen, setDepositOpen] = useState(false);
-  const [depositPreselect,setDepositPreselect]=useState<string|undefined>();
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawPreselect, setWithdrawPreselect] = useState<string | undefined>();
   const [valueCat, setValueCat] = useState<CategoryDef | null>(null);
@@ -82,7 +94,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
     }
     for(const c of categories)if(c.valuationInfo?.tfrPaidEUR!==undefined)r[c.id]=Number(c.valuationInfo.tfrPaidEUR);
     return r;
-  }, [visibleCategories, investTx]);
+  }, [categories, visibleCategories, investTx]);
 
   // ── Positions: every investment category, with market value & latent P/L ────
   const positions = useMemo(() => {
@@ -173,6 +185,21 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
   const fullHistory = useMemo(() => portfolioHistory(visibleCategories, transactions, new Date().toISOString().slice(0, 10)), [visibleCategories, transactions]);
   const chartPoints = ui3 ? historyPeriod === 'all' ? fullHistory : fullHistory.slice(historyPeriod === '6m' ? -6 : -12) : trend12;
   const unknownOpeningDate = visibleCategories.some(c => c.kind === 'investment' && c.initialBalance && !isHistoryDate(c.subscriptionDate));
+  const marketStart = marketPeriod === '7d' ? new Date(Date.parse(todayISO) - 6 * 86400000).toISOString().slice(0, 10)
+    : shiftMonthsISO(todayISO, marketPeriod === '1m' ? -1 : marketPeriod === '3m' ? -3 : marketPeriod === '6m' ? -6 : -12);
+  const visiblePositionIds = new Set(positions.map(position => position.cat.id));
+  const historyPoints = valuationHistory.flatMap(snapshot => {
+    if (snapshot.dateKey < marketStart || snapshot.staleValues.some(id => visiblePositionIds.has(id))) return [];
+    const amounts = Object.entries(snapshot.investmentValues).filter(([id]) => visiblePositionIds.has(id)).map(([, value]) => value);
+    return amounts.length ? [{ date: snapshot.dateKey, value: amounts.reduce((sum, value) => sum + value, 0) }] : [];
+  });
+  const comparable = positions.filter(position => position.weightValue > 0).every(position => position.controvalore !== null);
+  const marketPoints = [...(comparable ? historyPoints : []), { date: todayISO, value: controvaloreTotale }];
+  const firstValuation = comparable ? historyPoints[0] : undefined;
+  const marketFlows = firstValuation ? investTx.filter(t => t.date > firstValuation.date && visiblePositionIds.has(t.category)) : [];
+  const deposits = marketFlows.filter(t => investSign(t) > 0).reduce((sum, t) => sum + t.amount, 0);
+  const proceeds = marketFlows.filter(t => investSign(t) < 0).reduce((sum, t) => sum + withdrawalProceeds(t), 0);
+
 
 
 
@@ -211,7 +238,8 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
 
       {/* ── Hero: portfolio ── */}
       <section className="ui31-analysis-hero hero-card rounded-[26px] shadow-elev-2 p-[22px] animate-rise-in">
-        {ui3 ? <PortfolioValuationSummary positions={positions} total={controvaloreTotale} deposited={versatoTotale} difference={plusMinusTotale} differencePct={pmPct} /> : <>
+        {ui3 ? <BalanceTimeline title="Controvalore" points={marketPoints} period={marketPeriod} onPeriodChange={setMarketPeriod} options={wealthTimelinePeriods}
+          note={comparable ? 'Valutazioni registrate del portafoglio.' : 'Per le posizioni senza valutazione si usa il capitale versato.'}/> : <>
         <p className="label-caps text-secondary mb-2">Controvalore totale</p>
         <p className="text-[38px] leading-none font-bold balance-num text-primary">{formatCurrency(controvaloreTotale)}</p>
 
@@ -225,6 +253,17 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
           </div>
         )}
         </>}
+        {ui3 && firstValuation && <details className="sunny-plan-calculation">
+          <summary>Variazione del controvalore</summary>
+          <dl className="plan-arithmetic">
+            <div><dt>Controvalore iniziale</dt><dd>{formatCurrency(firstValuation.value)}</dd></div>
+            <div><dt>Versamenti</dt><dd>{formatCurrency(deposits)}</dd></div>
+            <div><dt>Prelievi</dt><dd>{formatCurrency(proceeds)}</dd></div>
+            <div><dt>Variazione di valore</dt><dd>{formatCurrency(controvaloreTotale - firstValuation.value - deposits + proceeds, { sign: true })}</dd></div>
+          </dl>
+        </details>}
+        {ui3 && <details className="sunny-plan-calculation"><summary>Storico del capitale versato</summary>
+          <PortfolioValuationSummary positions={positions} total={controvaloreTotale} deposited={versatoTotale} difference={plusMinusTotale} differencePct={pmPct}/>
         {(ui3 || trend12.length >= 2) && (
           <div className="mt-4" data-portfolio-history>
             {ui3 && <PeriodSelector label="Periodo del portafoglio" value={historyPeriod} onChange={setHistoryPeriod}
@@ -235,6 +274,9 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
             {ui3 && unknownOpeningDate && <p className="text-xs text-secondary mt-2">Il capitale iniziale senza data è incluso per tutto il periodo disponibile.</p>}
           </div>
         )}
+        </details>}
+        {!ui3 && trend12.length >= 2 && <InvestmentTrendChart points={trend12} controvalore={controvaloreTotale > 0 ? controvaloreTotale : null}/>}
+
       </section>
 
       <InvestmentPeriodSummaryCard transactions={transactions} />
@@ -255,13 +297,13 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
 
       {/* ── Primary actions ── */}
       <div className="ui31-investment-actions flex gap-2.5">
-        <button onClick={() => {setDepositPreselect(undefined);setDepositOpen(true);}}
+        <button onClick={() => { setDepositPreselect(undefined); setDepositOpen(true); }}
           className="flex-1 py-3 rounded-2xl cta-gold-fill font-semibold text-sm transition-transform active:scale-[0.98]">
-          + Versa
+          {ui3 ? 'Versa' : '+ Versa'}
         </button>
         <button onClick={() => openWithdraw()}
           className="flex-1 py-3 rounded-2xl font-semibold text-sm text-primary border border-divider-strong transition-transform active:scale-[0.98]">
-          ↓ Disinvesti
+          {ui3 ? 'Preleva' : '↓ Disinvesti'}
         </button>
       </div>
 
@@ -278,7 +320,15 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
         <InvestmentPositions positions={positions} macros={macroCategories} renderPosition={p => {
             const empty = p.versato <= 0 && p.controvalore == null;
             const pctOf = controvaloreTotale > 0 ? p.weightValue / controvaloreTotale : 0;
-            const pmPctCat = p.pm != null && p.versato > 0 ? (p.pm / p.versato) * 100 : null;
+            if (ui3) return <button key={p.cat.id} type="button" className="sunny-allocation-row"
+              aria-label={`Apri dettaglio di ${p.cat.label}`} onClick={() => setDetailCat(p.cat)}>
+              <span><strong>{p.cat.label}</strong><small>{formatCurrency(p.weightValue)}</small></span>
+              <span className="sunny-ring-cell">{new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 1 }).format(pctOf)}
+                <span className="sunny-category-ring" aria-hidden="true" style={{
+                  '--registered': `${Math.min(100, pctOf * 100)}%`,
+                  '--committed': `${Math.min(100, pctOf * 100)}%`,
+                } as CSSProperties}/> ›</span>
+            </button>;
             return (
               // Nessuna azione dentro la riga: il tap apre il dettaglio, che le
               // ha già tutte (Versa / Disinvesti / Aggiorna valore). Prima ogni
@@ -293,7 +343,6 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
                     style={{ backgroundColor: p.cat.color + '26' }}>{p.cat.icon}</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-[15px] font-semibold text-primary truncate">{p.cat.label}</p>
-                    {ui3 && <p className="ui31-position-capital text-[12px] text-secondary">Versato {formatCurrency(p.versato)} · {p.controvalore !== null && isHistoryDate(p.cat.lastValueUpdate) ? `valore al ${formatDateFull(p.cat.lastValueUpdate)}` : p.controvalore !== null ? 'data valore non disponibile' : 'controvalore mancante'}</p>}
                     <p className="text-[11.5px] truncate">
                       {p.controvalore == null || p.stale ? (
                         <span className="text-gold">valore da aggiornare</span>
@@ -323,7 +372,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
                 </div>
                 <div className="mt-3 h-2 rounded-full overflow-hidden progress-track">
                   <div className="h-full rounded-full bar-grow"
-                    style={{ width: `${ui3 ? Math.max(0, Math.min(100, pctOf * 100)) : Math.min(100, pctOf * 100)}%`, backgroundColor: p.cat.color }} />
+                    style={{ width: `${Math.min(100, pctOf * 100)}%`, backgroundColor: p.cat.color }} />
                 </div>
               </button>
             );
@@ -448,6 +497,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
       <InvestmentDepositSheet
         open={depositOpen}
         preselectCategory={depositPreselect}
+        accountBalances={accountBalances} deferredBalances={deferredBalances}
         onClose={() => { setDepositOpen(false); if(ui3) {setDetailCat(null);detailAction.current=null;} }}
         onBack={ui3 && detailCat ? () => setDepositOpen(false) : undefined}
         // The controvalore update now happens atomically inside the write
@@ -481,7 +531,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
           portfolioTotal={controvaloreTotale}
           inactive={ui3 && (depositOpen || withdrawOpen || !!valueCat)}
           onClose={() => setDetailCat(null)}
-          onDeposit={() => { setDepositPreselect(detailCat.id);enterDetailChild(); setDepositOpen(true); }}
+          onDeposit={() => { setDepositPreselect(detailCat.id); enterDetailChild(); setDepositOpen(true); }}
           onWithdraw={() => { const id = detailCat.id; enterDetailChild(); openWithdraw(id); }}
           onSetValue={() => { const c = detailCat; enterDetailChild(); setValueCat(c); }}
         />
