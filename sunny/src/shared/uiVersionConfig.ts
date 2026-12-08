@@ -17,9 +17,18 @@ export const UI_VERSION_CONFIG: UiVersionConfig = {
   forceEveryone: null,
 };
 
-export function resolveUiVersion(user: UserLike | null | undefined, config = UI_VERSION_CONFIG): UiVersion {
+export function canSelectUiVersion(user: UserLike | null | undefined, config = UI_VERSION_CONFIG): boolean {
+  return config.forceEveryone === null && isAdminUser(user ?? null);
+}
+
+export function resolveUiVersion(
+  user: UserLike | null | undefined,
+  config = UI_VERSION_CONFIG,
+  preference: string | null = null,
+): UiVersion {
   if (!user?.uid) return '2.0';
   if (config.forceEveryone !== null) return config.forceEveryone;
+  if (canSelectUiVersion(user, config) && (preference === '2.0' || preference === '3.0')) return preference;
   if (isAdminUser(user) && config.pilotAdminUids.includes(user.uid)) return config.pilotAdmin;
   return config.everyone;
 }

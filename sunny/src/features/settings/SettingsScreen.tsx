@@ -10,7 +10,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { MacroCategoryDef, CategoryDef, AccountDef, Transaction, TransactionType, TYPE_META, TYPE_ORDER, typeColor } from '../../types';
 import { useSettings } from '../../shared/providers/settings';
-import { useUiVersion } from '../../shared/providers/UiVersionProvider';
+import { useAdminUiVersionSwitch, useUiVersion } from '../../shared/providers/UiVersionProvider';
 import { usePush } from '../../shared/hooks/usePush';
 import { EditDefSheet, DefDraft } from './EditDefSheet';
 import {EmojiCatalogManager} from './EmojiCatalogManager';
@@ -60,6 +60,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
   const navigate = useNavigate();
   const back=useOriginBack('/');
   const ui3 = useUiVersion() === '3.0';
+  const selectUiVersion = useAdminUiVersionSwitch();
   const isAdmin = isAdminUser(user);
   const headerContext=useSettingsHeader();
   const location = useLocation();
@@ -296,6 +297,11 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
       </select>
     </label>
   );
+  const rowUiVersion = selectUiVersion && (
+    <SwitchRow icon="📱" color="#B5A8C8" label="Usa interfaccia UI3"
+      sub={ui3 ? 'UI3 attiva · passa a UI2' : 'UI2 attiva · passa a UI3'}
+      on={ui3} onToggle={() => selectUiVersion(ui3 ? '2.0' : '3.0')} />
+  );
   const rowInvest = (
     <ToggleRow
       icon="📊" label="Gestione investimenti"
@@ -487,14 +493,14 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
               troppo. Le voci che portano davvero da qualche parte tengono il
               chevron. */}
           <SettingsMenuResults active={ui3} query={menuQuery}>
-              {ui3 && <MenuSection title="Aspetto" query={menuQuery}>
-                {rowTheme}
+              {(ui3 || selectUiVersion) && <MenuSection title="Aspetto" query={menuQuery}>
+                {rowTheme}{rowUiVersion}
               </MenuSection>}
               {ui3 && <MenuSection title="Conti e categorie" query={menuQuery}>
                 <Row icon="🗂️" color="#6FA8DC" label="Conti e categorie" sub="Saldi, emoji e ordine" onClick={()=>enterSub('gestione')}/>
               </MenuSection>}
               <MenuSection title={ui3?'Funzioni':"Come si comporta l'app"} query={menuQuery}>
-                {!ui3 && rowTheme}
+                {!ui3 && !selectUiVersion && rowTheme}
                 <SwitchRow icon="🎯" color="#E6B95C" label="Piano e budget" sub="Limiti di spesa e previsioni"
                   on={enableBudget} onToggle={() => saveEnableBudget(!enableBudget)} />
                 {isAdmin && (
@@ -583,7 +589,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
         <>
           <ManageHeader title="Generali" editMode={false} onBack={exitToMenu} onToggleEdit={() => {}} hideEdit />
           <div className="space-y-5 md:max-w-xl">
-            <SettingsGroup title="Aspetto">{rowTheme}</SettingsGroup>
+            <SettingsGroup title="Aspetto">{rowTheme}{rowUiVersion}</SettingsGroup>
             <SettingsGroup title="Funzionalità">{rowInvest}{rowIncludeInvest}{rowBudget}</SettingsGroup>
             <SettingsGroup title="Analisi e AI">{rowAiEnabled}{rowAiCoach}{blockDepth}</SettingsGroup>
             {notificationsGroup}
@@ -596,7 +602,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
         <>
           <ManageHeader title="Aspetto" editMode={false} onBack={exitToMenu} onToggleEdit={() => {}} hideEdit />
           <div className="space-y-5 md:max-w-xl">
-            <SettingsGroup title="Tema">{rowTheme}</SettingsGroup>
+            <SettingsGroup title="Aspetto">{rowTheme}{rowUiVersion}</SettingsGroup>
           </div>
         </>
       )}

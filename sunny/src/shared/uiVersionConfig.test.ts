@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveUiVersion, type UiVersionConfig } from './uiVersionConfig';
+import { canSelectUiVersion, resolveUiVersion, type UiVersionConfig } from './uiVersionConfig';
 
 const pilot = { uid: 'qPtCOJGRrwOZ2EfjxMHwW6ZISXX2' };
 const config: UiVersionConfig = {
@@ -11,6 +11,19 @@ describe('UI version visibility, independent of feature authorization', () => {
     expect(resolveUiVersion(pilot)).toBe('3.0');
     expect(resolveUiVersion({ uid: 'ordinary' })).toBe('3.0');
     expect(resolveUiVersion(null)).toBe('2.0');
+  });
+  it('honors a valid preference only for an authenticated admin', () => {
+    expect(canSelectUiVersion(pilot)).toBe(true);
+    expect(resolveUiVersion(pilot, undefined, '2.0')).toBe('2.0');
+    expect(resolveUiVersion(pilot, config, 'legacy')).toBe('3.0');
+    expect(resolveUiVersion({ uid: 'ordinary' }, undefined, '2.0')).toBe('3.0');
+    expect(canSelectUiVersion({ uid: 'ordinary' })).toBe(false);
+    expect(canSelectUiVersion(null)).toBe(false);
+  });
+  it('gives a forced version precedence over the admin preference', () => {
+    const forced = { ...config, forceEveryone: '2.0' as const };
+    expect(canSelectUiVersion(pilot, forced)).toBe(false);
+    expect(resolveUiVersion(pilot, forced, '3.0')).toBe('2.0');
   });
   it('gives only the listed admin the pilot interface', () => {
     expect(resolveUiVersion(pilot, config)).toBe('3.0');
