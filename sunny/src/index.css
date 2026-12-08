@@ -3,6 +3,7 @@
 @import './ui3-liquid.css';
 @import './ui3-density.css';
 @import './ui31.css';
+@import './sunny-approved.css';
 
 @tailwind base;
 @tailwind components;

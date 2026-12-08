@@ -12,6 +12,7 @@ import { canUseDetailedInvestments } from '../featureFlags';
 import { restoreArchivedCategory } from '../../features/settings/categoryRestore';
 
 type Theme = 'dark' | 'light';
+export type ThemePreference = Theme | 'system';
 export type InsightDepth = 'minimal' | 'medium' | 'advanced';
 
 interface SettingsValue {
@@ -23,6 +24,7 @@ interface SettingsValue {
   visibleCategories: CategoryDef[];    // non-archived — pickers / enumerations / planning
   visibleAccounts: AccountDef[];       // non-archived — pickers / enumerations / planning
   theme: Theme;
+  themePreference: ThemePreference;
   includeInvestments: boolean; // count invested capital in net worth
   enableInvestments: boolean;  // show/hide entire investments feature
   // NB: the legacy Firestore field `countInvestmentsInExpenses` is intentionally
@@ -45,7 +47,7 @@ interface SettingsValue {
   saveAccounts: (a: AccountDef[], options?: {persistFirst?:boolean}) => Promise<void>;
   saveApplePayCardMapping: (mapping: ApplePayCardMapping) => void;
   removeApplePayCardMapping: (cardKey: string) => void;
-  saveTheme: (t: Theme) => void;
+  saveTheme: (t: ThemePreference) => void;
   saveIncludeInvestments: (v: boolean) => void;
   saveEnableInvestments: (v: boolean) => void;
   saveEnableBudget: (v: boolean) => void;
@@ -82,12 +84,12 @@ function systemTheme(): Theme {
 
 // Last applied theme, cached locally so the next launch can paint the saved mode
 // synchronously (before the cloud settings round-trip) — no light/dark flash.
-function initialTheme(): Theme {
+function initialTheme(): ThemePreference {
   try {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch { /* ignore */ }
-  return systemTheme();
+  return 'system';
 }
 
 export function SettingsProvider({ user, children }: { user: User | null; children: ReactNode }) {
@@ -96,7 +98,9 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   const [categories, setCategories] = useState<CategoryDef[]>(DEFAULT_CATEGORIES);
   const [accounts, setAccounts] = useState<AccountDef[]>(DEFAULT_ACCOUNTS);
   const [applePayCardMappings, setApplePayCardMappings] = useState<ApplePayCardMapping[]>([]);
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [themePreference, setThemePreference] = useState<ThemePreference>(initialTheme);
+  const [deviceTheme, setDeviceTheme] = useState(systemTheme);
+  const theme = themePreference === 'system' ? deviceTheme : themePreference;
   const [includeInvestments, setIncludeInvestments] = useState(true);
   const [enableInvestments, setEnableInvestments] = useState(true);
   const [enableBudget, setEnableBudget] = useState(true);
@@ -111,8 +115,21 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   // the boot script (index.html) can restore the saved mode on the next launch.
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
-  }, [theme]);
+    try { localStorage.setItem(THEME_KEY, themePreference); } catch { /* ignore */ }
+  }, [theme, themePreference]);
+
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const update = () => setDeviceTheme(media.matches ? 'light' : 'dark');
+    update();
+    if (media.addEventListener) {
+      media.addEventListener('change', update);
+      return () => media.removeEventListener('change', update);
+    }
+    media.addListener(update);
+    return () => media.removeListener(update);
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -120,7 +137,7 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
       setMacroCategories([]);setMacroDefinitionsStored(false);
       setAccounts(DEFAULT_ACCOUNTS);
       setApplePayCardMappings([]);
-      setTheme(initialTheme());
+      setThemePreference(initialTheme());
       setIncludeInvestments(true);
       setEnableInvestments(true);
       setEnableBudget(true);
@@ -141,7 +158,7 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
         // and writing here would clobber a real user's settings. Also use merge
         // so we never blow away fields we didn't include.
         if (!snap.metadata.fromCache) {
-          setDoc(ref, { categories: DEFAULT_CATEGORIES, accounts: DEFAULT_ACCOUNTS, theme: systemTheme() }, MERGE);
+          setDoc(ref, { categories: DEFAULT_CATEGORIES, accounts: DEFAULT_ACCOUNTS, theme: 'system' }, MERGE);
           setSettingsLoaded(true);
         }
         return;
@@ -159,7 +176,7 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
               && typeof m.accountId === 'string')
           : [],
       );
-      setTheme((d.theme as Theme) ?? systemTheme());
+      setThemePreference(d.theme === 'light' || d.theme === 'dark' ? d.theme : 'system');
       setIncludeInvestments(d.includeInvestments ?? true);
       setEnableInvestments(d.enableInvestments ?? true);
       setEnableBudget(d.enableBudget ?? true);
@@ -220,8 +237,8 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
     if (user) setDoc(settingsRef(), { applePayCardMappings: next }, MERGE);
   }, [applePayCardMappings, user, settingsRef]);
 
-  const saveTheme = useCallback((t: Theme) => {
-    setTheme(t);
+  const saveTheme = useCallback((t: ThemePreference) => {
+    setThemePreference(t);
     if (user) setDoc(settingsRef(), { theme: t }, MERGE);
   }, [user, settingsRef]);
 
@@ -300,7 +317,7 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   );
 
   return (
-    <SettingsContext.Provider value={{ macroCategories, saveMacroCategories, categories, accounts, applePayCardMappings, visibleCategories, visibleAccounts, theme, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, cashReserve, homeOrder, detailedInvestments, settingsLoaded, getCat, getAcc, saveCategories, restoreCategory, saveAccounts, saveApplePayCardMapping, removeApplePayCardMapping, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve, saveHomeOrder, saveCurrentValue }}>
+    <SettingsContext.Provider value={{ macroCategories, saveMacroCategories, categories, accounts, applePayCardMappings, visibleCategories, visibleAccounts, theme, themePreference, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, cashReserve, homeOrder, detailedInvestments, settingsLoaded, getCat, getAcc, saveCategories, restoreCategory, saveAccounts, saveApplePayCardMapping, removeApplePayCardMapping, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve, saveHomeOrder, saveCurrentValue }}>
       {children}
     </SettingsContext.Provider>
   );

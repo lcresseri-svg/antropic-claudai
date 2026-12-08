@@ -87,6 +87,7 @@ interface SyncOp {
   data: TxData | null;
   /** true when ref points at a doc being created (skip the read). */
   isCreate: boolean;
+  idempotentCreate?: boolean;
   seriesTemplate?: Transaction;
   expectedTemplate?: Transaction;
   unlinkSeries?: string;
@@ -127,6 +128,8 @@ function buildPayload(
 async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
   const todayISO = romeTodayISO();
   await runTransaction(db, async (trx: FsTransaction) => {
+    const first = ops.find(op => op.idempotentCreate);
+    if (first && (await trx.get(first.ref)).exists()) return;
     // ── Reads first ──────────────────────────────────────────────────────────
     const settingsRef = settingsDoc(uid);
     const settingsSnap = await trx.get(settingsRef);
@@ -173,12 +176,17 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
       });
     }
 
-    // ── Compute: reverts first, then requests, sequentially clamped ─────────
-    const changes: ValueRequest[] = [];
-    const requestIndex: (number | null)[] = []; // per-plan index into `changes` of its request
+    // Net the reversals by position before clamping. Removing a deposit and a
+    // withdrawal together must undo both effects regardless of document order.
+    const reverts = new Map<string, number>();
     for (const { plan } of plans) {
-      if (plan.revert) changes.push(plan.revert);
+      if (plan.revert) {
+        const { category, delta } = plan.revert;
+        reverts.set(category, (reverts.get(category) ?? 0) + delta);
+      }
     }
+    const changes: ValueRequest[] = [...reverts].map(([category, delta]) => ({ category, delta }));
+    const requestIndex: (number | null)[] = []; // per-plan index into its new request
     for (const { plan } of plans) {
       if (plan.request) { requestIndex.push(changes.length); changes.push(plan.request); }
       else requestIndex.push(null);
@@ -216,6 +224,8 @@ async function plainWrite(uid: string, ops: SyncOp[]): Promise<void> {
  *  Unlike new ordinary creations, these mutations require connectivity. */
 async function guardedPlainWrite(uid: string, ops: SyncOp[]): Promise<void> {
   await runTransaction(db, async trx => {
+    const first = ops.find(op => op.idempotentCreate);
+    if (first && (await trx.get(first.ref)).exists()) return;
     for (const op of ops) {
       if (op.isCreate) continue;
       const snap = await trx.get(op.ref);
@@ -236,7 +246,7 @@ async function runOps(uid: string, ops: SyncOp[], needsSync: boolean): Promise<v
   if (ops.length === 0) return;
   for (const op of ops) assertOrdinaryMutation(op.ref.id, op.data);
   if (!needsSync) {
-    if (ops.every(op => op.isCreate)) await plainWrite(uid, ops);
+    if (ops.every(op => op.isCreate && !op.idempotentCreate)) await plainWrite(uid, ops);
     else await guardedPlainWrite(uid, ops);
     return;
   }
@@ -308,12 +318,15 @@ export async function replaceGroupSynced(
   uid: string,
   deleteIds: string[],
   create: TxData[],
-  opts?: { mustSync?: boolean },
+  opts?: { mustSync?: boolean; creationKey?: string },
 ): Promise<void> {
   const mustSync = opts?.mustSync ?? true;
   const ops: SyncOp[] = [
     ...deleteIds.map(id => ({ ref: txDoc(uid, id), data: null as TxData | null, isCreate: false })),
-    ...create.map(data => ({ ref: doc(txCol(uid)), data: data as TxData | null, isCreate: true })),
+    ...create.map((data, index) => ({
+      ref: opts?.creationKey ? txDoc(uid, `${opts.creationKey}-${index}`) : doc(txCol(uid)),
+      data, isCreate: true, idempotentCreate: !!opts?.creationKey,
+    })),
   ];
   await runOps(uid, ops, mustSync);
 }

@@ -1,3 +1,4 @@
+import { accountDelta } from '../../shared/financialFlow';
 import { useState, useEffect } from 'react';
 import { RecurrenceEditor } from '../transactions/RecurrenceEditor';
 import { Transaction, RecurrenceRule } from '../../types';
@@ -11,6 +12,8 @@ import { SheetShell, Field, EuroInput, Select, AmountBlock, OptionList, OptionRo
 interface Props {
   open: boolean;
   preselectCategory?: string;
+  accountBalances?: Record<string, number>;
+  deferredBalances?: Record<string, number>;
   /** MUST resolve only after the atomic commit (movement + controvalore):
    *  the sheet stays open with a Retry on failure — no partial states. */
   onSave: (txs: Omit<Transaction, 'id'>[]) => Promise<void> | void;
@@ -31,7 +34,7 @@ export const SPREAD_CHOICES: { value: number | 'none' | 'custom'; label: string 
 
 /** "Versa" — investment deposit form. Same logic as the historical
  *  TransactionModal investment path, via buildInvestmentDeposit. */
-export function InvestmentDepositSheet({ open, preselectCategory, onSave, onClose, onBack }: Props) {
+export function InvestmentDepositSheet({ open, preselectCategory, accountBalances, deferredBalances, onSave, onClose, onBack }: Props) {
   const { visibleCategories, visibleAccounts, detailedInvestments } = useSettings();
   const investCats = visibleCategories.filter(c => c.kind === 'investment');
 
@@ -47,6 +50,7 @@ export function InvestmentDepositSheet({ open, preselectCategory, onSave, onClos
   const [recurringUntil, setRecurringUntil] = useState('');
   const [spreadChoice, setSpreadChoice] = useState<'none' | 'custom' | number>('none');
   const [spreadCustom, setSpreadCustom] = useState('');
+  const [accountError, setAccountError] = useState('');
   const [amountError, setAmountError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -61,7 +65,7 @@ export function InvestmentDepositSheet({ open, preselectCategory, onSave, onClos
     setFee(''); setTfr(''); setNotes('');
     setIsRecurring(false); setRecurringRule({ freq: 'monthly', mode: 'interval', interval: 1 }); setRecurringUntil('');
     setSpreadChoice('none'); setSpreadCustom('');
-    setAmountError(false); setSaving(false); setSaveError(false);
+    setAccountError(''); setAmountError(false); setSaving(false); setSaveError(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -82,8 +86,12 @@ export function InvestmentDepositSheet({ open, preselectCategory, onSave, onClos
     if (saving) return; // no double submit
     const value = parseNum(amount);
     if (!value || value <= 0) { setAmountError(true); return; }
-    if (!category) return;
-
+    setAccountError('');
+    if (!selCat) return;
+    if ((!account && !canNoAccount) || (account && !visibleAccounts.some(item => item.id === account))) {
+      setAccountError('Scegli un conto valido per il versamento.');
+      return;
+    }
     const recurring: RecurrenceRule | undefined = isRecurring
       ? { ...recurringRule, anchorDate: recurringRule.mode === 'interval' ? date : undefined, until: recurringUntil || undefined }
       : undefined;
@@ -101,6 +109,16 @@ export function InvestmentDepositSheet({ open, preselectCategory, onSave, onClos
     // Past-dated recurring series: materialize overdue occurrences right away.
     const todayISO = today();
     const docs = txs.flatMap(d => expandRecurringOnCreate(d, todayISO));
+
+    if (account && accountBalances) {
+      const realizedCash = docs.filter(item => !item.recurring && item.date <= todayISO)
+        .reduce((cash, item) => cash - accountDelta({ ...item, id: '' }, account), 0);
+      const available = (accountBalances[account] ?? 0) - (deferredBalances?.[account] ?? 0);
+      if (realizedCash > 0 && Math.round(realizedCash * 100) > Math.round(available * 100)) {
+        setAccountError('Il saldo disponibile sul conto non copre il versamento.');
+        return;
+      }
+    }
 
     setSaving(true);
     setSaveError(false);
@@ -265,6 +283,7 @@ export function InvestmentDepositSheet({ open, preselectCategory, onSave, onClos
           </EffectCard>
         )}
 
+        {accountError && <p role="alert" className="text-sm text-red">{accountError}</p>}
         {saveError && (
           <p className="text-xs text-red px-1 leading-snug">
             Salvataggio non riuscito: nessun dato è stato scritto (movimento e controvalore

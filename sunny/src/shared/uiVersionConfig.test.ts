@@ -7,9 +7,9 @@ const config: UiVersionConfig = {
 };
 
 describe('UI version visibility, independent of feature authorization', () => {
-  it('keeps the production admin and other users on UI2', () => {
-    expect(resolveUiVersion(pilot)).toBe('2.0');
-    expect(resolveUiVersion({ uid: 'ordinary' })).toBe('2.0');
+  it('uses UI3 for authenticated accounts by default', () => {
+    expect(resolveUiVersion(pilot)).toBe('3.0');
+    expect(resolveUiVersion({ uid: 'ordinary' })).toBe('3.0');
     expect(resolveUiVersion(null)).toBe('2.0');
   });
   it('gives only the listed admin the pilot interface', () => {

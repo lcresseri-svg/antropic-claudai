@@ -85,7 +85,7 @@ function PreviewShell({uid,onSwitch}:{uid:string;onSwitch:(uid:string)=>void}) {
     if(t.type==='refund'){setEditingRefund(t);setRefundExpenseId(t.refundOf);setRefund(true);return;}
     setEditing(t);setModal(true);
   };
-  const editor={openAdd,openSelectedRefund,openScheduledExpense:(date:string)=>{setScheduledDate(date);openAdd();},openAddWithType:(t:TransactionType)=>{setEditing(null);setDefaultType(t);setModal(true);},openEdit,projected:[]};
+  const editor={openAdd,openSelectedRefund,openRefund:(id:string)=>openSelectedRefund([id]),openScheduledExpense:(date:string)=>{setScheduledDate(date);openAdd();},openAddWithType:(t:TransactionType)=>{setEditing(null);setDefaultType(t);setModal(true);},openEdit,projected:[]};
   async function deleteRows(ids:string[]){
     if(query.has('failBulk')||query.has('failSave'))throw Error('Fixture: eliminazione non riuscita');
     for(const t of rows.filter(t=>ids.includes(t.id)))assertOrdinaryMutation(t,null,rows);
@@ -148,7 +148,7 @@ function PreviewShell({uid,onSwitch}:{uid:string;onSwitch:(uid:string)=>void}) {
       </main></div>
       {uiVersion==='2.0'&&!isSettings&&<BottomNav onAdd={openAdd}/>}
     </div>
-    {createPortal(<TransactionModal title={query.has('applePay') ? 'Conferma Apple Pay' : undefined} saveLabel={query.has('applePay') ? 'Conferma pagamento' : undefined} open={modal} editing={editing} defaultType={defaultType} transactions={tx.transactions} sourceBanner={scheduledDate?'Spesa programmata registrata: Salva crea un movimento futuro, non una simulazione.':query.has('applePay')?'Ricevuto da Carta test. Controlla i dati.':undefined} initialValues={scheduledDate?{date:scheduledDate}:query.has('applePay')?{source:'apple_pay',sourceId:'fixture-1',description:'Supermercato',amount:45}:undefined} typeLocked={query.has('applePay')} singleSave={query.has('singleSave')} awaitSave={query.has('awaitSave')} onSave={save} onClose={()=>{setModal(false);setScheduledDate(undefined);}} onRegisterRefund={()=>{setModal(false);setRefundExpenseId(editing?.type==='expense'?editing.id:undefined);setEditingRefund(undefined);setRefund(true);}}/>,document.body)}
+    {createPortal(<TransactionModal title={query.has('applePay') ? 'Conferma Apple Pay' : undefined} saveLabel={query.has('applePay') ? 'Conferma pagamento' : undefined} open={modal} editing={editing} defaultType={defaultType} transactions={tx.transactions} sourceBanner={scheduledDate?'Spesa programmata registrata: Salva crea un movimento futuro, non una simulazione.':query.has('applePay')?'Ricevuto da Carta test. Controlla i dati.':undefined} initialValues={scheduledDate?{date:scheduledDate}:query.has('applePay')?{source:'apple_pay',sourceId:'fixture-1',description:'Supermercato',amount:45}:undefined} typeLocked={query.has('applePay')} singleSave={query.has('singleSave')} awaitSave={uiVersion === '3.0' || query.has('awaitSave')} onSave={save} onClose={()=>{setModal(false);setScheduledDate(undefined);}} onRegisterRefund={()=>{setModal(false);setRefundExpenseId(editing?.type==='expense'?editing.id:undefined);setEditingRefund(undefined);setRefund(true);}}/>,document.body)}
     <ImportModal open={importOpen} onClose={()=>setImportOpen(false)} onImport={rows=>save([],rows)}/>
     <RefundSheet open={refund} transactions={tx.transactions} expenseId={refundExpenseId} editing={editingRefund} onClose={()=>setRefund(false)} onSave={async(data,editingId)=>{
       if(query.has('failSave'))throw Error('Fixture: rete non disponibile');

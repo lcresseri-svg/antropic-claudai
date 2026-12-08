@@ -106,11 +106,11 @@ export function useTransactions(user: User | null, accounts: AccountDef[] = [], 
     return rawTransactions.some(t => set.has(t.id) && t.type === 'investment');
   };
 
-  const replaceGroup = useCallback(async (deleteIds: string[], create: Omit<Transaction, 'id'>[]) => {
+  const replaceGroup = useCallback(async (deleteIds: string[], create: Omit<Transaction, 'id'>[], creationKey?: string) => {
     if (!user) return;
     for (const id of deleteIds) { const before = rawTransactions.find(t=>t.id===id); if (before) { assertOrdinaryMutation(before,null,rawTransactions); if (rawTransactions.some(t=>t.refundOf===id)) throw new Error('Modifica o elimina prima gli storni collegati alla spesa.'); } }
     const mustSync = create.some(t => t.type === 'investment') || idsTouchInvestment(deleteIds);
-    await replaceGroupSynced(user.uid, deleteIds, create.map(withCreatedAt), { mustSync });
+    await replaceGroupSynced(user.uid, deleteIds, create.map(withCreatedAt), { mustSync, creationKey });
   }, [user, rawTransactions]);
 
   // Edit a SINGLE document in place: overwrite the SAME doc id (no delete), so

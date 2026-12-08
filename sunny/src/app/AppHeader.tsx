@@ -46,9 +46,9 @@ export function AppHeader({ brand, monthLine, loading, isSettings, settingsOpen,
   },[version,settingsOpen,onToggleSettings,isSettings,!!contextual]);
   const quickMenu=version==='3.0'?(
     <div ref={menuRoot} className="relative ml-auto">
-      <button id="ui3-more-trigger" aria-label="Profilo e impostazioni" aria-expanded={settingsOpen} aria-controls="ui3-quick-menu" onClick={() => onToggleSettings(!settingsOpen)} className="ui3-more ui31-profile"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>Profilo</span></button>
+      <button id="ui3-more-trigger" aria-label="Profilo e impostazioni" aria-expanded={settingsOpen} aria-controls="ui3-quick-menu" onClick={() => onToggleSettings(!settingsOpen)} className="ui3-more ui31-profile"><HeaderGearIcon /><span>Profilo</span></button>
       {settingsOpen && <div ref={menu} id="ui3-quick-menu" className="ui3-quick-menu glass-elevated">
-        <button onClick={() => { navigate('/budget'); onToggleSettings(false); }}>Il tuo mese</button>
+        <button onClick={() => { navigate('/budget'); onToggleSettings(false); }}>Piano</button>
         {showCommitments && <button onClick={()=>{navigate('/commitments');onToggleSettings(false);}}>Impegni</button>}
         <button onClick={() => { navigate('/insights'); onToggleSettings(false); }}>Consigli</button>
         {aiEnabled && <button onClick={() => { navigate('/ai-coach'); onToggleSettings(false); }}>AI Coach</button>}
@@ -86,7 +86,7 @@ export function AppHeader({ brand, monthLine, loading, isSettings, settingsOpen,
     {!isSettings&&quickMenu}
   </header>;
   if (version === '3.0') return <header className="app-header ui3-header glass-header">
-    <button className="ui3-header-brand" onClick={() => navigate('/')} aria-label="Sunny · Vai a Oggi"><ArcLogo size={26} /><span>sunny</span></button>
+    <button className="ui3-header-brand" onClick={() => navigate('/')} aria-label="Sunny · Vai a Oggi"><ArcLogo size={26} /><span>Sunny</span></button>
     {loading && <span className="ui31-header-status" role="status">Caricamento…</span>}
     {quickMenu}
   </header>;

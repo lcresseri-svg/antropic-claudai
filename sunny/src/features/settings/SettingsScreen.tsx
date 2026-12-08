@@ -63,7 +63,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
   const isAdmin = isAdminUser(user);
   const headerContext=useSettingsHeader();
   const location = useLocation();
-  const { macroCategories, saveMacroCategories, settingsLoaded, categories, accounts, visibleCategories, visibleAccounts, theme, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, detailedInvestments, cashReserve, saveCategories, restoreCategory, saveAccounts, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve } = useSettings();
+  const { macroCategories, saveMacroCategories, settingsLoaded, categories, accounts, visibleCategories, visibleAccounts, theme, themePreference, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, detailedInvestments, cashReserve, saveCategories, restoreCategory, saveAccounts, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve } = useSettings();
   const [sub, setSub] = useState<Sub>('menu');
   const [editing, setEditing] = useState<{ kind: 'macro' | 'category' | 'account'; draft: DefDraft; isNew: boolean; withKind?: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -284,12 +284,17 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
   // Reusable settings rows/blocks. The granular sub-screens compose
   // these individually; the legacy combined "Generali" page renders them all.
   const rowTheme = (
-    <ToggleRow
-      icon="🌙" label="Tema scuro"
-      sub={theme === 'dark' ? 'Attivo' : 'Non attivo'}
-      on={theme === 'dark'}
-      onToggle={() => saveTheme(theme === 'dark' ? 'light' : 'dark')}
-    />
+    <label className="sunny-theme-control">
+      <span>Tema</span>
+      <select value={themePreference} onChange={event => {
+        const mode = event.target.value;
+        if (mode === 'light' || mode === 'dark' || mode === 'system') saveTheme(mode);
+      }}>
+        <option value="light">Chiaro</option>
+        <option value="dark">Scuro</option>
+        <option value="system">Auto</option>
+      </select>
+    </label>
   );
   const rowInvest = (
     <ToggleRow
@@ -483,14 +488,13 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
               chevron. */}
           <SettingsMenuResults active={ui3} query={menuQuery}>
               {ui3 && <MenuSection title="Aspetto" query={menuQuery}>
-                <SwitchRow icon="🌙" color="#8B8B8B" label="Tema scuro" sub="Chiaro o scuro" on={theme==='dark'} onToggle={()=>saveTheme(theme==='dark'?'light':'dark')}/>
+                {rowTheme}
               </MenuSection>}
               {ui3 && <MenuSection title="Conti e categorie" query={menuQuery}>
                 <Row icon="🗂️" color="#6FA8DC" label="Conti e categorie" sub="Saldi, emoji e ordine" onClick={()=>enterSub('gestione')}/>
               </MenuSection>}
               <MenuSection title={ui3?'Funzioni':"Come si comporta l'app"} query={menuQuery}>
-                {!ui3 && <SwitchRow icon="🌙" color="#8B8B8B" label="Tema scuro" sub="Chiaro o scuro"
-                  on={theme === 'dark'} onToggle={() => saveTheme(theme === 'dark' ? 'light' : 'dark')} />}
+                {!ui3 && rowTheme}
                 <SwitchRow icon="🎯" color="#E6B95C" label="Piano e budget" sub="Limiti di spesa e previsioni"
                   on={enableBudget} onToggle={() => saveEnableBudget(!enableBudget)} />
                 {isAdmin && (

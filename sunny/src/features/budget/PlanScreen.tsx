@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { isForecastV4EnabledForUser } from '../forecast/forecastFeatureGate';
 import {PageToolbar} from '../../shared/components/PageToolbar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
@@ -33,17 +35,22 @@ export function PlanScreen(p:Props) {
   const priorCurrent=useRef(current);
   useEffect(()=>{if(priorCurrent.current!==current){if(!p.month&&month===priorCurrent.current)setMonth(current);priorCurrent.current=current;}},[current,month,setMonth,p.month]);
   const plan=store.budgetHistory.find(b=>b.month===month)??null;
-  const view=useMonthlyPlan(month,now,plan,p.transactions,settings.categories,store.budgetHistory);
+  const view=useMonthlyPlan(month,now,plan,p.transactions,settings.categories,store.budgetHistory,isForecastV4EnabledForUser(p.user) ? 'v4' : 'v3');
   const [editor,setEditor]=useState<{section:PlanEditorSection;category?:string;initialPlan?:MonthlyBudget}|null>(null);
   const [detail,setDetail]=useState<string|null>(()=>ui3?query.get('category'):null),[calculation,setCalculation]=useState(false),[forecastDetail,setForecastDetail]=useState(false);
-  const [all,setAll]=useState(false),[reviewOnly,setReviewOnly]=useState(false),[allDue,setAllDue]=useState(false),[allActions,setAllActions]=useState(false);
+  const [all,setAll]=useState(ui3),[reviewOnly,setReviewOnly]=useState(false),[allDue,setAllDue]=useState(false),[allActions,setAllActions]=useState(false);
   const [archive,setArchive]=useUiSessionState('budget.archive',false);
   const [transfer,setTransfer]=useState<PlanCategory|null>(null);
   const [saved,setSaved]=useState(false);
   const [pickLimit,setPickLimit]=useState(false);
   const edit=(section:PlanEditorSection='income',category?:string)=>{setSaved(false);setEditor({section,category});};
-  const rows=view.categories.filter(c=>!reviewOnly||['spent-over','committed-over','forecast-risk'].includes(c.state));
-  const category=view.categories.find(c=>c.id===detail);
+  const availableCategories: PlanCategory[] = ui3 ? settings.categories
+    .filter(c => c.kind === 'expense' && !c.archived && !view.categories.some(row => row.id === c.id))
+    .map(c => ({ id: c.id, label: c.label, icon: c.icon, archived: false, limit: null, spent: 0, scheduled: 0, remaining: null, forecast: null, state: 'unlimited' })) : [];
+  const allCategories = [...view.categories, ...availableCategories];
+  const rows=allCategories.filter(c=>!reviewOnly||['spent-over','committed-over','forecast-risk'].includes(c.state));
+  const unallocated = view.P === null ? null : view.P - view.categories.reduce((sum, c) => sum + (c.limit ?? 0), 0);
+  const category=allCategories.find(c=>c.id===detail);
   const earliest=[current,...store.budgetHistory.map(b=>b.month),...p.transactions.map(t=>t.date.slice(0,7))].sort()[0];
   const latest=monthKeyOf(new Date(now.getFullYear()+1,now.getMonth(),1));
   const months:string[]=[];
@@ -57,7 +64,7 @@ export function PlanScreen(p:Props) {
   const editAction=<button className="plan-edit-button cta-gold-fill rounded-xl px-3 py-2 text-sm" onClick={()=>edit()}><span aria-hidden="true">✎</span>{view.period==='past'?'Modifica piano storico':'Modifica piano'}</button>;
   return <div className="piano-page ui-family-budget">
     {!p.embedded&&<PageToolbar title="Piano"><button aria-label={view.period==='past'?'Modifica piano storico':'Modifica piano'} title={view.period==='past'?'Modifica piano storico':'Modifica piano'} className="cta-gold-fill rounded-xl px-3 py-2 text-sm" onClick={()=>edit()}><span aria-hidden="true">✎</span><span className="app-bar-action-label"> {view.period==='past'?'Modifica piano storico':'Modifica piano'}</span></button></PageToolbar>}
-    <header className="plan-header"><div className="plan-title">{p.embedded&&<h2>Piano</h2>}<span className="plan-status">{status}</span></div>{!p.embedded&&<div className="plan-month-nav glass-card">
+    <header className="plan-header"><div className="plan-title">{p.embedded&&!ui3&&<h2>Piano</h2>}<span className="plan-status">{status}</span></div>{!p.embedded&&<div className="plan-month-nav glass-card">
       <button aria-label="Mese precedente" disabled={month<=earliest} onClick={()=>setMonth(prevMonthKey(month))}>‹</button>
       <label><span className="sr-only">Mese del piano</span><select aria-label="Mese del piano" value={month} onChange={e=>setMonth(e.target.value)}>{months.map(m=><option value={m} key={m}>{monthLabel(m)}</option>)}</select></label>
       <button aria-label="Mese successivo" disabled={month>=latest} onClick={()=>setMonth(monthKeyOf(new Date(Number(month.slice(0,4)),Number(month.slice(5)),1)))}>›</button>
@@ -73,19 +80,82 @@ export function PlanScreen(p:Props) {
               <p className="plan-hero-description">{view.period==='past'?'Dopo le spese registrate e gli obiettivi del mese.':'Per le spese non programmate, dopo gli obiettivi.'}</p>
               {view.M<0&&<p className="plan-negative">Mancano {money(-view.M)} al tuo piano.</p>}
               {view.pendingIncome>0&&<p className="plan-notice">Entrate attese {view.period==='past'?'non incassate':'ancora da incassare'}: <strong>{money(view.pendingIncome)}</strong>. Il margine dipende dal loro arrivo.</p>}
-              {ui3 && view.P!==null && view.P>0 && <div className="liquid-plan-capacity" role="img" aria-label={`Capacità per le spese ${money(view.P)}; speso ${money(view.A)}; programmato ${money(view.C)}; margine ${money(view.M)}`}>
-                <span style={{width:`${Math.min(100,Math.max(0,view.A/view.P*100))}%`}}/>
-                <span className="liquid-capacity-scheduled" style={{width:`${Math.min(Math.max(0,100-Math.max(0,view.A/view.P*100)),Math.max(0,view.C/view.P*100))}%`}}/>
+              {ui3 && <div className="liquid-plan-capacity" aria-hidden="true">
+                <span style={{flex:Math.max(0,view.A)}}/>
+                <span className="liquid-capacity-scheduled" style={{flex:Math.max(0,view.C)}}/>
+                <span className="sunny-capacity-remaining" style={{flex:Math.max(0,view.M)}}/>
               </div>}
               <div className="plan-hero-stats">
-                <div><span className="label-caps">Per le spese</span><strong className="balance-num">{money(view.P)}</strong></div>
-                <div><span className="label-caps">Speso</span><strong className="balance-num">{money(view.A)}</strong></div>
+                <div><span className="label-caps">Registrato</span><strong className="balance-num">{money(view.A)}</strong></div>
                 <div><span className="label-caps">Programmato</span><strong className="balance-num">{money(view.C)}</strong></div>
+                <div><span className="label-caps">Disponibile</span><strong className="balance-num">{money(view.M)}</strong></div>
               </div>
-              <button className="plan-hero-detail" onClick={()=>setCalculation(true)}>Come è calcolato <span aria-hidden="true">›</span></button>
+              {ui3 ? <details className="sunny-plan-calculation"><summary>Come si calcola</summary>
+                <p>Capacità di spesa di {money(view.P)}, meno {money(view.A)} registrati e {money(view.C)} programmati.</p>
+              </details> : <button className="plan-hero-detail" onClick={()=>setCalculation(true)}>Come è calcolato <span aria-hidden="true">›</span></button>}
               <p className="plan-caption plan-cash-note">Non è il saldo di oggi. <button onClick={()=>navigate('/wealth')}>Consulta Patrimonio</button></p>
               {view.period!=='past'&&(view.M<0||plan?.status!=='confirmed')&&<button className="plan-primary cta-gold-fill" onClick={()=>edit()}>{plan?.status==='confirmed'?'Rivedi piano':'Rivedi e conferma'}</button>}
             </>}
+        </section>
+
+      </div>
+      <div className="plan-main">
+        {view.decisions.length>0&&<section className="plan-card glass-card shadow-elev-1"><h2>Decisioni del mese</h2><ul className="plan-actions">{view.decisions.slice(0,allActions?undefined:2).map(d=><li key={d.id}><p>{d.text}{d.amount!==undefined&&<> · <strong>{money(d.amount)}</strong></>}</p>
+          <button onClick={()=>d.category?setDetail(d.category):d.id==='forecast'?setForecastDetail(true):edit()}>{d.category?'Rivedi categoria':d.id==='income'?'Aggiorna entrate':'Rivedi piano'}</button></li>)}</ul>
+          {view.decisions.length>2&&<button onClick={()=>setAllActions(!allActions)}>{allActions?'Mostra meno':`Altre decisioni (${view.decisions.length-2})`}</button>}</section>}
+        <section className="plan-card glass-card shadow-elev-1"><div className="plan-section-heading"><h2>Budget per categoria</h2><div><button aria-pressed={!reviewOnly} onClick={()=>setReviewOnly(false)}>Tutte</button><button aria-pressed={reviewOnly} onClick={()=>setReviewOnly(true)}>Da rivedere</button></div></div>
+          {view.period==='current'&&<p className="plan-caption">Il previsto è la spesa totale stimata a fine mese dal forecast: include già speso e programmato, non è un importo da aggiungere.</p>}
+          {!rows.length&&<p>{reviewOnly?'Nessuna categoria da rivedere.':'Nessuna spesa o limite per questo mese. I limiti sono facoltativi.'}</p>}
+          {ui3 ? <div className="sunny-category-list">{rows.slice(0, all ? undefined : 5).map(c => {
+            const committed = c.spent + c.scheduled;
+            const capped = c.limit !== null && c.limit > 0;
+            const limit = c.limit || 1;
+            const percent = capped ? Math.round(committed / limit * 100) : null;
+            const ring = {
+              '--registered': `${Math.min(100, Math.max(0, c.spent / limit * 100))}%`,
+              '--committed': `${Math.min(100, Math.max(0, committed / limit * 100))}%`,
+            } as CSSProperties;
+            return <details className="sunny-category-row" key={c.id}>
+              <summary><span aria-hidden="true">{c.icon}</span><span>
+                <strong>{c.label}{c.archived ? ' · Archiviata' : ''}</strong>
+                <span className={c.remaining !== null && c.remaining < 0 ? 'plan-negative' : undefined}>
+                  {c.remaining === null ? 'Limite non impostato' : c.remaining < 0 ? `${money(-c.remaining)} oltre il limite` : `${money(c.remaining)} disponibili`}
+                </span>
+                <small>{money(committed)} impegnati{capped ? ` su ${money(c.limit)}` : ''}</small>
+              </span><span className="sunny-ring-cell">{percent === null ? '—' : <>{percent}% <span className="sunny-category-ring" style={ring} aria-hidden="true"/></>}</span><span aria-hidden="true">⌄</span></summary>
+              <div className="sunny-category-detail">
+                <dl className="plan-arithmetic">{([['Limite', c.limit], ['Spese registrate', c.spent], ['Spese programmate', c.scheduled]] as const).map(([label, amount]) =>
+                  <div key={label}><dt>{label}</dt><dd>{amount === null ? 'Non impostato' : money(amount)}</dd></div>)}</dl>
+                {upcoming(view.upcoming.filter(t => t.category === c.id))}
+                <CategoryForecast category={c} period={view.period}/>
+                <div className="plan-button-row"><button type="button" onClick={() => edit('expenses', c.id)}>{capped ? 'Modifica limite' : 'Imposta limite'}</button>
+                  <button type="button" onClick={() => setDetail(c.id)}>Movimenti e opzioni</button></div>
+              </div>
+            </details>;
+          })}</div> : <ul className="plan-category-list">{rows.slice(0,all?undefined:5).map(c=><li key={c.id}><button onClick={()=>setDetail(c.id)}>
+            <span className="plan-category-title"><span className="plan-category-icon" aria-hidden="true">{c.icon}</span><span>{c.label}{c.archived&&<small>Archiviata</small>}</span><strong className={c.remaining!==null&&c.remaining<0?'plan-negative':''}>{c.remaining===null?'Senza limite':<>{money(c.remaining)}<small>residui</small></>}</strong><span className="plan-chevron" aria-hidden="true">›</span></span>
+            {c.limit!==null&&c.limit>0&&<span className={`plan-progress ${c.remaining!==null&&c.remaining<0?'is-over':''}`} aria-hidden="true"><span style={{width:`${Math.min(100,c.spent/c.limit*100)}%`}}/><span className="plan-progress-scheduled" style={{width:`${Math.min(Math.max(0,100-c.spent/c.limit*100),c.scheduled/c.limit*100)}%`}}/></span>}
+            <small>Speso {money(c.spent)} · Programmato {money(c.scheduled)} · Limite {c.limit===null?'non impostato':money(c.limit)}</small>
+            <CategoryForecast category={c} period={view.period}/>
+            <span className={`plan-state plan-state-${c.state}`}>{states[c.state]}</span>
+          </button>{ui3&&<button className="plan-category-edit" aria-label={`${c.limit===null?'Imposta':'Modifica'} limite ${c.label}`} onClick={()=>edit('expenses',c.id)}>{c.limit===null?'Imposta limite':'Modifica limite'}</button>}</li>)}</ul>}
+          {ui3 && unallocated !== null && unallocated !== 0 && <p className="plan-caption">{unallocated > 0
+            ? `${money(unallocated)} ancora da assegnare alle categorie.`
+            : `I limiti superano la capacità del mese di ${money(-unallocated)}.`}</p>}
+          {rows.length>5&&<button onClick={()=>setAll(!all)}>{all?'Mostra meno':'Mostra tutte'}</button>}
+          <button onClick={()=>ui3?setPickLimit(true):edit('expenses')}>{ui3?'Imposta un limite':'Modifica limiti'}</button>
+        </section>
+        <section className="plan-card glass-card shadow-elev-1"><h2>{view.period==='past'?'Scadenze del mese':'Prossime scadenze'}</h2>
+          {view.upcoming.length?upcoming(view.upcoming.slice(0,allDue?undefined:3)):<p>Nessuna spesa ancora programmata in questo mese.</p>}
+          <p className="plan-caption">Già incluse nelle categorie e nel margine: non si sommano una seconda volta.</p>
+          {view.upcoming.length>3&&<button onClick={()=>setAllDue(!allDue)}>{allDue?'Mostra meno':'Vedi tutte'}</button>}
+          {view.period!=='past'&&p.onAddScheduled&&<><button onClick={()=>p.onAddScheduled?.(nextDate)}>Aggiungi spesa programmata</button><p className="plan-caption">Apri una spesa con data futura: solo Salva registrerà un movimento, non una simulazione.</p></>}
+          {isFeatureEnabled('commitments',p.user)&&<button onClick={()=>navigate('/commitments')}>Impegni · costo mensile equivalente</button>}
+        </section>
+        <section className="plan-card glass-card shadow-elev-1"><h2>{view.period==='past'?'Consuntivo':'Stima di fine mese'}</h2>
+          {view.period==='past'?<p>Spese registrate {money(view.A)} · capacità del piano {money(view.P)}</p>:view.forecast?
+            <><p>Spese stimate a fine mese <strong>{formatCurrency(view.forecast.total)}</strong></p><p>Confronto con la capacità del piano: {money(view.forecastGap)}</p><button onClick={()=>setForecastDetail(true)}>Come stima Sunny</button></>:
+            <p>{view.period==='future'?'Previsione non disponibile per i mesi futuri.':'Previsione ancora poco informativa: servono più mesi di spese registrate.'}</p>}
         </section>
         <section className="plan-card glass-card shadow-elev-1"><h2>Il tuo piano</h2><div className="plan-lines plan-goals">
           <button className="row-tap" onClick={()=>edit('income')}><span className="plan-goal-icon plan-income-icon" aria-hidden="true">↙</span><span>Entrate attese</span><strong>{view.reviewed?money(view.E):'Da rivedere'}</strong><span className="plan-chevron" aria-hidden="true">›</span></button>
@@ -94,36 +164,6 @@ export function PlanScreen(p:Props) {
         </div><div className="plan-cushion"><span>Cuscinetto non allocato</span><strong className={view.U!==null&&view.U<0?'plan-negative':'balance-num'}>{money(view.U)}</strong></div>
           <details className="plan-explainer"><summary>Come funzionano gli obiettivi</summary><p>Il risparmio è la quota delle entrate da non spendere o investire, non denaro già accantonato.</p><p>Investimenti riservati: {money(view.Ir)}, il maggiore tra obiettivo e investimenti effettuati/programmati. TFR e apporti esterni esclusi.</p><p>Il cuscinetto è ciò che non hai assegnato ai limiti, distinto dal margine ancora disponibile nelle categorie.</p></details>
         </section>
-      </div>
-      <div className="plan-main">
-        {view.decisions.length>0&&<section className="plan-card glass-card shadow-elev-1"><h2>Decisioni del mese</h2><ul className="plan-actions">{view.decisions.slice(0,allActions?undefined:2).map(d=><li key={d.id}><p>{d.text}{d.amount!==undefined&&<> · <strong>{money(d.amount)}</strong></>}</p>
-          <button onClick={()=>d.category?setDetail(d.category):d.id==='forecast'?setForecastDetail(true):edit()}>{d.category?'Rivedi categoria':d.id==='income'?'Aggiorna entrate':'Rivedi piano'}</button></li>)}</ul>
-          {view.decisions.length>2&&<button onClick={()=>setAllActions(!allActions)}>{allActions?'Mostra meno':`Altre decisioni (${view.decisions.length-2})`}</button>}</section>}
-        <section className="plan-card glass-card shadow-elev-1"><div className="plan-section-heading"><h2>Categorie</h2><div><button aria-pressed={!reviewOnly} onClick={()=>setReviewOnly(false)}>Tutte</button><button aria-pressed={reviewOnly} onClick={()=>setReviewOnly(true)}>Da rivedere</button></div></div>
-          {view.period==='current'&&<p className="plan-caption">Il previsto è la spesa totale stimata a fine mese dal forecast: include già speso e programmato, non è un importo da aggiungere.</p>}
-          {!rows.length&&<p>{reviewOnly?'Nessuna categoria da rivedere.':'Nessuna spesa o limite per questo mese. I limiti sono facoltativi.'}</p>}
-          <ul className="plan-category-list">{rows.slice(0,all?undefined:5).map(c=><li key={c.id}><button onClick={()=>setDetail(c.id)}>
-            <span className="plan-category-title"><span className="plan-category-icon" aria-hidden="true">{c.icon}</span><span>{c.label}{c.archived&&<small>Archiviata</small>}</span><strong className={c.remaining!==null&&c.remaining<0?'plan-negative':''}>{c.remaining===null?'Senza limite':<>{money(c.remaining)}<small>residui</small></>}</strong><span className="plan-chevron" aria-hidden="true">›</span></span>
-            {c.limit!==null&&c.limit>0&&<span className={`plan-progress ${c.remaining!==null&&c.remaining<0?'is-over':''}`} aria-hidden="true"><span style={{width:`${Math.min(100,c.spent/c.limit*100)}%`}}/><span className="plan-progress-scheduled" style={{width:`${Math.min(Math.max(0,100-c.spent/c.limit*100),c.scheduled/c.limit*100)}%`}}/></span>}
-            <small>Speso {money(c.spent)} · Programmato {money(c.scheduled)} · Limite {c.limit===null?'non impostato':money(c.limit)}</small>
-            <CategoryForecast category={c} period={view.period}/>
-            <span className={`plan-state plan-state-${c.state}`}>{states[c.state]}</span>
-          </button>{ui3&&<button className="plan-category-edit" aria-label={`${c.limit===null?'Imposta':'Modifica'} limite ${c.label}`} onClick={()=>edit('expenses',c.id)}>{c.limit===null?'Imposta limite':'Modifica limite'}</button>}</li>)}</ul>
-          {rows.length>5&&<button onClick={()=>setAll(!all)}>{all?'Mostra meno':'Mostra tutte'}</button>}
-          <button onClick={()=>ui3?setPickLimit(true):edit('expenses')}>{ui3?'Imposta un limite':'Modifica limiti'}</button>
-        </section>
-        <section className="plan-card glass-card shadow-elev-1"><h2>{view.period==='past'?'Scadenze del mese':'Prossime spese'}</h2>
-          {view.upcoming.length?upcoming(view.upcoming.slice(0,allDue?undefined:3)):<p>Nessuna spesa ancora programmata in questo mese.</p>}
-          <p className="plan-caption">Già incluse nelle categorie e nel margine: non si sommano una seconda volta.</p>
-          {view.upcoming.length>3&&<button onClick={()=>setAllDue(!allDue)}>{allDue?'Mostra meno':'Vedi tutte'}</button>}
-          {view.period!=='past'&&p.onAddScheduled&&<><button onClick={()=>p.onAddScheduled?.(nextDate)}>Aggiungi spesa programmata</button><p className="plan-caption">Apri una spesa con data futura: solo Salva registrerà un movimento, non una simulazione.</p></>}
-          {isFeatureEnabled('commitments',p.user)&&<button onClick={()=>navigate('/commitments')}>Impegni · costo mensile equivalente</button>}
-        </section>
-        <section className="plan-card glass-card shadow-elev-1"><h2>{view.period==='past'?'Consuntivo':'Chiusura stimata'}</h2>
-          {view.period==='past'?<p>Spese registrate {money(view.A)} · capacità del piano {money(view.P)}</p>:view.forecast?
-            <><p>Spese stimate a fine mese <strong>{formatCurrency(view.forecast.total)}</strong></p><p>Confronto con la capacità del piano: {money(view.forecastGap)}</p><button onClick={()=>setForecastDetail(true)}>Dettaglio della stima</button></>:
-            <p>{view.period==='future'?'Previsione non disponibile per i mesi futuri.':'Previsione ancora poco informativa: servono più mesi di spese registrate.'}</p>}
-        </section>
         <section className="plan-card glass-card shadow-elev-1"><button aria-expanded={archive} onClick={()=>setArchive(!archive)}>Riepiloghi mensili · {recap.length}</button>
           {archive&&<div className="plan-lines">{recap.length?recap.map(r=><button key={r.ym} onClick={()=>navigate(`/recap/${r.ym}`)}>{r.label} <span>{formatCurrency(r.saved)}</span></button>):<p>Nessun riepilogo disponibile.</p>}</div>}
         </section>
@@ -131,7 +171,7 @@ export function PlanScreen(p:Props) {
       </div>
     </div>
     {calculation&&<PlanDialog title="Come è calcolato" onClose={()=>setCalculation(false)}><PlanArithmetic view={view}/></PlanDialog>}
-    {forecastDetail&&<PlanDialog title="Chiusura stimata" onClose={()=>setForecastDetail(false)}><p>Capacità di spesa del piano: {money(view.P)}</p><p>Registrato: {money(view.A)} · Programmato: {money(view.C)}</p><p>Stima finale V4: {view.forecast?formatCurrency(view.forecast.total):'Non disponibile'}. Comprende già registrato e programmato: non si aggiungono di nuovo.</p><p>Differenza dalla capacità: {money(view.forecastGap)}. Non è una previsione del saldo di cassa o del risparmio.</p></PlanDialog>}
+    {forecastDetail&&<PlanDialog title="Come stima Sunny" onClose={()=>setForecastDetail(false)}><p>Capacità di spesa del piano: {money(view.P)}</p><p>Registrato: {money(view.A)} · Programmato: {money(view.C)}</p><p>Spesa totale stimata: {view.forecast?formatCurrency(view.forecast.total):'Non disponibile'}. La stima combina le spese registrate, le scadenze e lo storico delle categorie. Usa i limiti impostati per il mese selezionato.</p><p>Differenza dalla capacità: {money(view.forecastGap)}. Non è una previsione del saldo di cassa o del risparmio.</p></PlanDialog>}
     {category&&<PlanDialog title={category.label} onClose={()=>setDetail(null)}><p>{states[category.state]}{category.archived?' · Archiviata':''}</p><dl className="plan-arithmetic">
       {([['Limite',category.limit],['Speso',category.spent],['Programmato',category.scheduled],['Residuo',category.remaining]] as const).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v===null?'Senza limite':money(v)}</dd></div>)}
       </dl><CategoryForecast category={category} period={view.period}/>

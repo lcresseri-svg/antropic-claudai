@@ -18,7 +18,7 @@ describe('wealth composition boundaries', () => {
     const html=renderToStaticMarkup(<WealthScreen {...base} netWorth={0} liquidity={0} investmentTotal={1000} accountBalances={{}}/>);
     settings.categories=[];
     expect(html).toContain('Capitale investito registrato');
-    expect(html).toContain('1000,00');
+    expect(html).toContain('1.000,00');
     expect(html).toContain('Investimenti esclusi dal patrimonio');
     expect(html).not.toContain('data-wealth-series="liq"');
   });

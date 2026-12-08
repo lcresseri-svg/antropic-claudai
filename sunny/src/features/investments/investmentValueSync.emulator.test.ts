@@ -15,6 +15,9 @@ import { initializeApp, deleteApp } from 'firebase/app';
 import {
   getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, collection, getDocs,
 } from 'firebase/firestore';
+import { accountDelta } from '../../shared/financialFlow';
+import type { Transaction } from '../../types';
+import { buildInvestmentDeposit, buildInvestmentWithdrawal } from './investmentTransactionBuilder';
 import { getAuth, connectAuthEmulator, signInAnonymously } from 'firebase/auth';
 
 const EMU = process.env.FIRESTORE_EMULATOR_HOST;
@@ -54,6 +57,43 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
       accounts: [{ id: 'cc', label: 'Conto', icon: '🏦', color: '#888' }],
       theme: 'dark',
     });
+  });
+
+  it('deduplicates a retried movement group with the same creation key', async () => {
+    const key = crypto.randomUUID();
+    const first = {
+      type: 'expense' as const, description: 'Spesa prova',
+      amount: 25, date: '2026-07-01', category: 'casa', account: 'cc',
+    };
+    await sync.replaceGroupSynced(UID, [], [first], { mustSync: false, creationKey: key });
+    await sync.replaceGroupSynced(UID, [], [first, { ...first, description: 'Tentativo ripetuto' }],
+      { mustSync: false, creationKey: key });
+    const result = await getDocs(collection(db, 'users', UID, 'transactions'));
+    expect(result.docs.map(row => row.id)).toEqual([`${key}-0`]);
+    await sync.deleteTransactionsSynced(UID, [`${key}-0`], { mustSync: false });
+  });
+
+  it('moves cash and position value together for a deposit and a withdrawal at cost', async () => {
+    const date = '2026-07-01';
+    const category = 'fondo';
+    const account = 'cc';
+    const settings = doc(db, 'users', UID, 'meta', 'settings');
+    const transactions = collection(db, 'users', UID, 'transactions');
+    const value = async () => (await getDoc(settings)).data()?.categories.find((item: { id: string }) => item.id === category)?.currentValue;
+    await sync.createTransactionsSynced(UID, buildInvestmentDeposit({ category, amount: 75, date, account }));
+    expect(await value()).toBe(75);
+    const withdrawal = buildInvestmentWithdrawal({
+      category, categoryLabel: 'Fondo pensione', amount: 25, deposited: 75, currentValue: 75, toAccount: account, date,
+    });
+    await sync.createTransactionsSynced(UID, withdrawal.transactions);
+    const rows = (await getDocs(transactions)).docs.map(row => ({ ...row.data(), id: row.id }) as Transaction);
+    expect(await value()).toBe(50);
+    expect(rows.reduce((cash, row) => cash + accountDelta(row, account), 0)).toBe(-50);
+    expect(rows.map(row => row.type)).toEqual(['investment', 'investment']);
+    const deposit = rows.find(row => row.direction === 'in')!;
+    const withdrawalRow = rows.find(row => row.direction === 'out')!;
+    await sync.deleteTransactionsSynced(UID, [deposit.id, withdrawalRow.id]);
+    expect(await value()).toBe(0);
   });
 
   it('creates (stamped) then DELETES a source-less deposit; currentValue reverts, doc gone', async () => {

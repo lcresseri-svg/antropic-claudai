@@ -1,3 +1,4 @@
+import { WrappedEntryCard } from '../wrapped/WrappedEntryCard';
 import {PageToolbar} from '../../shared/components/PageToolbar';
 import { useEffect, useRef } from 'react';
 import type { User } from 'firebase/auth';
@@ -21,12 +22,13 @@ import { localDay, MonthlyPlanView } from './monthlyPlanSelectors';
 import { PlanScreen } from './PlanScreen';
 import { Ui31FlowChart, Ui31SpendingComposition } from './Ui31MonthCharts';
 import './ui31-month.css';
-export interface Ui31MonthScreenProps {user:User;transactions:Transaction[];loading?:boolean;error?:string|null;onAddScheduled?:(date:string)=>void}
+export interface Ui31MonthScreenProps {user:User;transactions:Transaction[];projected?:Transaction[];wrappedTransactions?:Transaction[];loading?:boolean;error?:string|null;onAddScheduled?:(date:string)=>void}
 const label=(month:string)=>new Date(Number(month.slice(0,4)),Number(month.slice(5))-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
 const money=(amount:number)=>formatCurrency(amount/100);
 const validMonth=(value:string|null):value is string=>!!value&&/^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 const bounds=(month:string)=>({start:new Date(Number(month.slice(0,4)),Number(month.slice(5))-1,1),end:new Date(Number(month.slice(0,4)),Number(month.slice(5)),0)});
 export function Ui31MonthScreen(p:Ui31MonthScreenProps) {
+  const navigate=useNavigate();
   const [query,setQuery]=useSearchParams(),now=usePlanCalendar(),settings=useSettings(),store=useBudget(p.user);
   const current=monthKeyOf(now),queryMonth=query.get('month');
   const cashTransactions=withCreditCardCashEffects(resolveCreditCardTransactions(p.transactions,settings.accounts??[],todayRomeISO(now)),settings.accounts??[]);
@@ -47,7 +49,7 @@ export function Ui31MonthScreen(p:Ui31MonthScreenProps) {
   const error=p.error||(settings.enableBudget?store.error:null),loading=!!p.loading||(settings.enableBudget&&store.loading);
   const {start,end}=bounds(month);
   return <div className="ui31-month">
-    <PageToolbar title="Il tuo mese"/>
+    <PageToolbar title="Piano"/>
     <header className="ui31-month-heading">
       <div className="ui31-month-picker"><button aria-label="Mese precedente" disabled={month<=earliest} onClick={()=>changeMonth(prevMonthKey(month))}>‹</button><label><span className="sr-only">Mese selezionato</span><select aria-label="Mese selezionato" value={month} onChange={e=>changeMonth(e.target.value)}>{months.map(m=><option key={m} value={m}>{label(m)}</option>)}</select></label><button aria-label="Mese successivo" disabled={month>=latest} onClick={()=>changeMonth(monthKeyOf(new Date(Number(month.slice(0,4)),Number(month.slice(5)),1)))}>›</button></div>
     </header>
@@ -56,6 +58,8 @@ export function Ui31MonthScreen(p:Ui31MonthScreenProps) {
       {store.fromCache&&settings.enableBudget&&<p className="ui31-month-notice" role="status">Dati dalla cache: potrebbero non essere aggiornati.</p>}
       {section==='plan'?(settings.enableBudget?<PlanScreen key={month} {...p} month={month} onMonthChange={changeMonth} embedded/>:<section className="ui31-month-card ui31-optional-plan"><p className="ui31-metric-label">Una scelta tua</p><h2>Il piano è facoltativo</h2><p>Puoi leggere spese, flussi e scadenze senza attivarlo. Quando vuoi, puoi definire entrate attese, obiettivi e limiti.</p><Link className="ui31-primary-link" to="/settings?section=generali">Gestisci il piano nelle impostazioni <span aria-hidden="true">›</span></Link><Link to={url('overview')}>Esplora il riepilogo</Link></section>):section==='overview'?<MonthOverview view={view} transactions={cashTransactions} now={now} enabled={settings.enableBudget}/>:<MonthDue view={view} transactions={cashTransactions} user={p.user} onAddScheduled={p.onAddScheduled} now={now}/>}
     </>}
+    <div data-liquid-preserve style={{display:'contents'}}><WrappedEntryCard transactions={p.wrappedTransactions ?? p.transactions}
+      projected={p.projected ?? []} userId={p.user.uid} onOpen={year => navigate(`/wrapped/${year}`)}/></div>
     <footer className="ui31-month-links" aria-label="Approfondimenti del mese"><Link to={transactionRoute({},start,end)}>Movimenti del mese</Link><Link to={`/category-spending?month=${month}`}>Analisi categorie</Link><Link to={`/income?month=${month}`}>Analisi entrate</Link><Link to="/insights">Tutti i consigli</Link><Link to={`/recap/${month}`}>Archivio e riepilogo</Link>{settings.aiEnabled&&<Link to="/ai-coach">AI Coach</Link>}</footer>
   </div>;
 }

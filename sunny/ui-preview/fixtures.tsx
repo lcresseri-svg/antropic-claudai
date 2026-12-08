@@ -150,7 +150,15 @@ if(params.has('edgeCategories')){
 }
 
 function useFixtureSettings() {
-  const [theme,setTheme] = useState<'light'|'dark'>(params.get('theme') === 'dark' ? 'dark' : 'light');
+  const [themePreference,setTheme] = useState<'light'|'dark'|'system'>(params.get('theme') === 'dark' ? 'dark' : 'light');
+  const media = matchMedia('(prefers-color-scheme: dark)');
+  const [deviceDark, setDeviceDark] = useState(media.matches);
+  useLayoutEffect(() => {
+    const update = () => setDeviceDark(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const theme = themePreference === 'system' ? deviceDark ? 'dark' : 'light' : themePreference;
   const [macroCategories,setMacroCategories]=useState<MacroCategoryDef[]>(()=>[...legacyMacroDefinitions(categories),...investmentMacros,...wrappedSpendingMacros]);
   const [cats,setCats]=useState(categories), [accs,setAccs]=useState(accounts);
   const [homeOrder,saveHomeOrder]=useState<string[]>([]);
@@ -162,7 +170,7 @@ function useFixtureSettings() {
   const [insightDepth,saveInsightDepth]=useState<'medium'|'advanced'|'minimal'>('medium');
   const [aiCoachWidgetEnabled,saveAiCoachWidgetEnabled]=useState(false);
   useLayoutEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); },[theme]);
-  return { macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:cats,accounts:accs,visibleCategories:cats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,
+  return { macroCategories,saveMacroCategories:async(next:MacroCategoryDef[])=>{if(params.has('failSave'))throw Error('Fixture: rete non disponibile');setMacroCategories(next);},categories:cats,accounts:accs,visibleCategories:cats.filter(c=>!c.archived),visibleAccounts:accs.filter(a=>!a.archived),theme,themePreference,
     getCat:(id:string)=>cats.find(c=>c.id===id)??FALLBACK_CATEGORY(id),getAcc:(id:string)=>accs.find(a=>a.id===id)??FALLBACK_ACCOUNT(id),
     homeOrder,saveHomeOrder,enableInvestments,saveEnableInvestments,includeInvestments,saveIncludeInvestments,
     enableBudget,saveEnableBudget,aiEnabled,saveAiEnabled,aiCoachWidgetEnabled,saveAiCoachWidgetEnabled,

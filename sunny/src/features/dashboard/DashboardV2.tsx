@@ -245,7 +245,7 @@ export function DashboardV2(p: Props) {
       {otherDue.length>0&&<section><h3>Scadenze entro 7 giorni</h3>{otherDue.map((item,i)=><button key={i} onClick={()=>navigate(`/budget?view=due&month=${localISO(now).slice(0,7)}`)}>{item.description||'Uscita programmata'} · {formatCurrency(item.amount)}<span>{item.date.split('-').reverse().join('/')} · Apri scadenze ›</span></button>)}</section>}
     </>;
     return <Ui31Today user={p.user} userId={p.userId} greeting={p.greeting} rawTransactions={p.rawTransactions} transactionsLoading={p.transactionsLoading} transactionsError={p.transactionsError} transactions={p.transactions} projected={p.projected} balanceKnown={hasRecordedAccountBalance(accounts,p.accountBalances)}
-      liquidity={p.liquidity} priority={priority} additionalPriorities={additional} additionalPriorityCount={otherRisks.length+otherDue.length}
+      liquidity={p.liquidity} netWorth={p.netWorth} priority={priority} additionalPriorities={additional} additionalPriorityCount={otherRisks.length+otherDue.length}
       onEditTransaction={p.onEditTransaction} onImportCSV={p.onImportCSV}/>;
   }
 
