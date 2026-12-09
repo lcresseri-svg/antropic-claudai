@@ -42,18 +42,28 @@ function LegacyOnboardingScreen({
   const [accountId, setAccountId] = useState<string>('');
   const [dataMode, setDataMode] = useState<'manual' | 'csv' | 'demo' | null>(onboarding.dataMode ?? null);
 
-  const { saveEnableBudget, saveEnableInvestments } = useSettings();
+  const { enableBudget, enableInvestments, changeSettings } = useSettings();
 
   const advance = (next: number, patch?: Partial<OnboardingData>) => {
     setStep(next);
     updateOnboarding({ currentStep: next, ...patch });
   };
 
-  const handleGoalsNext = (selected: OnboardingGoal[]) => {
+  const [settingsError, setSettingsError] = useState('');
+  const handleGoalsNext = async (selected: OnboardingGoal[]) => {
     setGoals(selected);
-    if (selected.includes('budget') || selected.includes('save_more')) saveEnableBudget(true);
-    if (selected.includes('investments')) saveEnableInvestments(true);
-    advance(2, { goals: selected });
+    setSettingsError('');
+    const fields = [
+      ...(!enableBudget && (selected.includes('budget') || selected.includes('save_more')) ? ['enableBudget'] : []),
+      ...(!enableInvestments && selected.includes('investments') ? ['enableInvestments'] : []),
+    ];
+    setBusy(true);
+    try {
+      if (fields.length) await changeSettings(fields.map(field => ({ action: 'set', field, value: true })));
+      advance(2, { goals: selected });
+    } catch (error) {
+      setSettingsError(error instanceof Error ? error.message : 'Salvataggio delle preferenze non riuscito.');
+    } finally { setBusy(false); }
   };
 
   const handleAccountNext = (id: string) => {
@@ -77,12 +87,12 @@ function LegacyOnboardingScreen({
   return (
     <><OnboardingLayout onBack={step>0&&!busy?()=>advance(step-1):undefined} step={step} totalSteps={TOTAL_STEPS} onSkip={canSkip&&!busy ? skipOnboarding : undefined}
       footer={step === 1 ? (
-        <button type="button" onClick={() => handleGoalsNext(goals)}
+        <><button type="button" disabled={busy} onClick={() => handleGoalsNext(goals)}
           className="w-full py-4 rounded-2xl cta-gold-fill font-semibold text-[15px] active:scale-[0.98] transition-transform">
           {goals.length === 0
             ? 'Continua senza scegliere'
             : `Continua con ${goals.length} ${goals.length === 1 ? 'obiettivo' : 'obiettivi'}`}
-        </button>
+        </button>{settingsError && <p role="alert">{settingsError}</p>}</>
       ) : undefined}>
       {step === 0 && <WelcomeStep onNext={() => advance(1)} />}
       {step === 1 && <GoalsStep selected={goals} onChange={setGoals} />}

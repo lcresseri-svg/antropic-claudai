@@ -135,6 +135,15 @@ export async function materializeRecurringTransactions(onlyUser?:string,linkedOn
           const categories: CategoryLike[] =
             ((settingsSnap?.data()?.categories as CategoryLike[] | undefined) ?? [])
               .map(c => ({ ...c }));
+          const definition = categories.find(c => c.id === tx.category && c.kind === 'investment');
+          const valueRef = isInvestment && !position && definition
+            ? db.collection('users/' + userId + '/legacyInvestmentValues').doc(definition.id!)
+            : null;
+          const previousValue = valueRef ? (await trx.get(valueRef)).data() : undefined;
+          if (definition && previousValue) {
+            definition.currentValue = previousValue.currentValue;
+            definition.lastValueUpdate = previousValue.lastValueUpdate;
+          }
 
           let date = tx.date as string;
           let guard = position?(commissionTemplate?140:180):400;
@@ -179,7 +188,12 @@ export async function materializeRecurringTransactions(onlyUser?:string,linkedOn
             // NON-DESTRUCTIVE: we never delete templates here.
             trx.update(doc.ref, { date, seriesId });
             if(position&&feeSnap?.exists&&commissionTemplate)trx.update(commissionTemplate.ref,{date:date>String(feeSnap.data()?.date)?date:feeSnap.data()!.date,seriesId:feeSnap.data()?.seriesId??commissionTemplate.id});
-            if (valuesChanged) trx.update(settingsRef, { categories });
+            if (valuesChanged && valueRef && definition) {
+              trx.set(valueRef, {
+                currentValue: definition.currentValue, lastValueUpdate: definition.lastValueUpdate,
+                revision: (previousValue?.revision ?? 0) + 1,
+              });
+            }
           }
           return count;
         });

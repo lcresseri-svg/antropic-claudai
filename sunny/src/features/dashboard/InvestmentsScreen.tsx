@@ -46,7 +46,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
   const navigate = useNavigate();
   // Allocation lists enumerate VISIBLE investment categories (archived ones are
   // hidden); getCat still resolves archived categories on the operations rows.
-  const { getCat, getAcc, categories, visibleCategories, macroCategories, detailedInvestments, saveCurrentValue } = useSettings();
+  const { getCat, getAcc, categories, visibleCategories, macroCategories, detailedInvestments, saveCurrentValue, investmentValueRevision } = useSettings();
 
   const todayISO = useTodayRomeISO();
   const valuationHistory = usePortfolioValuations(userId, todayISO);
@@ -57,6 +57,11 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawPreselect, setWithdrawPreselect] = useState<string | undefined>();
   const [valueCat, setValueCat] = useState<CategoryDef | null>(null);
+  const valueBase = useRef<ReturnType<typeof investmentValueRevision>>();
+  const openValue = (category: CategoryDef) => {
+    valueBase.current = investmentValueRevision(category.id);
+    setValueCat(category);
+  };
   const [detailCat, setDetailCat] = useState<CategoryDef | null>(null);
   const [showAllOps, setShowAllOps] = useState(false);
   const ui3=useUiVersion()==='3.0';
@@ -290,7 +295,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
               ? <>Un controvalore non è aggiornato: <span className="text-primary font-semibold">{stalePositions[0].cat.label}</span>.</>
               : <>{stalePositions.length} controvalori non sono aggiornati: <span className="text-primary font-semibold">{stalePositions.map(p => p.cat.label).join(', ')}</span>.</>}
           </p>
-          <button type="button" onClick={() => setValueCat(stalePositions[0].cat)}
+          <button type="button" onClick={() => openValue(stalePositions[0].cat)}
             className="text-[12px] font-semibold text-gold flex-none">Aggiorna</button>
         </div>
       )}
@@ -518,7 +523,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
         open={!!valueCat}
         category={valueCat}
         deposited={valueCat ? (investmentByCategory[valueCat.id] ?? 0) : 0}
-        onSave={v => { if (valueCat) return saveCurrentValue(valueCat.id, v); }}
+        onSave={v => { if (valueCat && valueBase.current) return saveCurrentValue(valueCat.id, v, valueBase.current); }}
         onClose={() => { setValueCat(null); if(ui3) {setDetailCat(null);detailAction.current=null;} }}
         onBack={ui3 && detailCat ? () => setValueCat(null) : undefined}
       />
@@ -533,7 +538,7 @@ export function InvestmentsScreen({ investmentByCategory, investmentTotal, month
           onClose={() => setDetailCat(null)}
           onDeposit={() => { setDepositPreselect(detailCat.id); enterDetailChild(); setDepositOpen(true); }}
           onWithdraw={() => { const id = detailCat.id; enterDetailChild(); openWithdraw(id); }}
-          onSetValue={() => { const c = detailCat; enterDetailChild(); setValueCat(c); }}
+          onSetValue={() => { const c = detailCat; enterDetailChild(); openValue(c); }}
         />
       )}
     </div>

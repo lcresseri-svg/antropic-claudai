@@ -168,7 +168,8 @@ service cloud.firestore {
     // Each user can only read and write their own data.
     // The Admin SDK (Cloud Functions) bypasses these rules entirely.
     match /users/{userId} {
-      allow read, write: if owner(userId);
+      // Deleting this document triggers a privileged recursive purge.
+      allow read, create, update: if owner(userId);
 
       match /investmentPositions/{positionId}/{nested=**} {
         allow read: if owner(userId) && isAdmin();
@@ -210,20 +211,24 @@ service cloud.firestore {
       // access until they too are enumerated (gradual hardening).
       match /meta/settings {
         allow read: if owner(userId);
-        allow write: if owner(userId)
-          && (!('categories' in request.resource.data) || (request.resource.data.categories is list && request.resource.data.categories.size() <= 500))
-          && (!('accounts' in request.resource.data) || (request.resource.data.accounts is list && request.resource.data.accounts.size() <= 200))
-          && (!('applePayCardMappings' in request.resource.data) || (request.resource.data.applePayCardMappings is list && request.resource.data.applePayCardMappings.size() <= 50))
-          && (!('theme' in request.resource.data) || request.resource.data.theme in ['system', 'dark', 'light'])
-          && (!('insightDepth' in request.resource.data) || request.resource.data.insightDepth in ['minimal', 'medium', 'advanced'])
-          && (!('enableInvestments' in request.resource.data) || request.resource.data.enableInvestments is bool)
-          && (!('enableBudget' in request.resource.data) || request.resource.data.enableBudget is bool)
-          && (!('aiEnabled' in request.resource.data) || request.resource.data.aiEnabled is bool)
-          // Riserva di sicurezza della liquidità disponibile: numero mai negativo.
-          && (!('cashReserve' in request.resource.data) || (request.resource.data.cashReserve is number && request.resource.data.cashReserve >= 0))
-          // Ordine dei blocchi della home: lista corta di id. Il client scarta
-          // comunque gli id sconosciuti, qui si limita solo la dimensione.
-          && (!('homeOrder' in request.resource.data) || (request.resource.data.homeOrder is list && request.resource.data.homeOrder.size() <= 20));
+        allow write: if false;
+      }
+
+      match /settingsVersions/{version} {
+        allow read, write: if false;
+      }
+
+      match /legacyInvestmentValues/{categoryId} {
+        allow read: if owner(userId);
+        function validValue() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['currentValue', 'lastValueUpdate', 'revision'])
+            && d.currentValue is number && d.currentValue >= 0 && d.currentValue <= 1000000000000
+            && vDate(d.lastValueUpdate)
+            && d.revision is int;
+        }
+        allow create: if owner(userId) && validValue() && request.resource.data.revision == 1;
+        allow update: if owner(userId) && validValue() && request.resource.data.revision == resource.data.revision + 1;
       }
 
       // Per-source receipt controls serialize concurrent single/multi refunds.
@@ -252,19 +257,15 @@ service cloud.firestore {
 
       match /meta/budget {
         allow read: if owner(userId);
-        allow write: if owner(userId)
-          && validPlanningV3(request.resource.data)
-          && (!('savingsTarget' in request.resource.data) || (request.resource.data.savingsTarget is number && request.resource.data.savingsTarget >= 0))
-          && (!('categoryBudgets' in request.resource.data) || request.resource.data.categoryBudgets is map)
-          && (!('incomeBudgets' in request.resource.data) || request.resource.data.incomeBudgets is map)
-          && (!('investmentBudgets' in request.resource.data) || request.resource.data.investmentBudgets is map);
+        allow write: if false;
       }
 
       match /meta/push {
         allow read: if owner(userId);
-        allow write: if owner(userId)
-          && (!('tokens' in request.resource.data) || request.resource.data.tokens is map)
-          && (!('reminders' in request.resource.data) || request.resource.data.reminders is map);
+        allow create: if owner(userId) && !('reminders' in request.resource.data)
+          && (!('tokens' in request.resource.data) || request.resource.data.tokens is map);
+        allow update: if owner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reminders'])
+          && (!('tokens' in request.resource.data) || request.resource.data.tokens is map);
       }
 
       match /meta/onboarding {
@@ -300,14 +301,19 @@ service cloud.firestore {
       // MonthlyBudget object, so these fields are always present.
       match /budgetHistory/{month} {
         allow read: if owner(userId);
-        allow write: if owner(userId)
+        allow create: if owner(userId) && validPlan() && request.resource.data.revision == 1;
+        allow update: if owner(userId) && validPlan()
+          && request.resource.data.revision == resource.data.get('revision', 0) + 1;
+        function validPlan() {
+          return request.resource.data.revision is int
+          && request.resource.data.month == month && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
           && validPlanningV3(request.resource.data)
-          && (!('revision' in request.resource.data) || (request.resource.data.revision is int && request.resource.data.revision >= 0))
           && request.resource.data.savingsTarget is number
           && request.resource.data.savingsTarget >= 0
           && request.resource.data.categoryBudgets is map
           && request.resource.data.status in ['draft', 'confirmed', 'missing', 'auto_initialized']
           && request.resource.data.source in ['manual', 'copied_from_previous_month', 'copied_from_legacy_budget', 'auto_initialized'];
+        }
       }
 
       // Forecast backtest snapshots: immutable audit trail written by the V3 engine.
@@ -347,7 +353,11 @@ service cloud.firestore {
       // as budgetHistory. Deletes denied (write validation requires a payload).
       match /monthlyPlans/{month} {
         allow read: if owner(userId);
-        allow write: if owner(userId)
+        allow create: if owner(userId) && validPlan() && request.resource.data.revision == 1;
+        allow update: if owner(userId) && validPlan()
+          && request.resource.data.revision == resource.data.get('revision', 0) + 1;
+        function validPlan() {
+          return request.resource.data.revision is int
           && month.matches('^[0-9]{4}-[0-9]{2}$')
           && request.resource.data.month == month
           && request.resource.data.version is int
@@ -360,6 +370,7 @@ service cloud.firestore {
           && request.resource.data.plannedEvents.size() <= 100
           && request.resource.data.status in ['draft', 'confirmed']
           && request.resource.data.source in ['manual', 'copied_from_previous_month', 'from_recurring', 'auto'];
+        }
       }
 
       // Encouraging-insights pool consumed by the sendEncouragingInsight function.

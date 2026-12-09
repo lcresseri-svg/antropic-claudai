@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  doc, onSnapshot, setDoc, collection, getDocs, query, limit,
+  doc, onSnapshot, setDoc, collection, getDocsFromServer, query, limit,
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { OnboardingData, ONBOARDING_VERSION } from './onboardingTypes';
@@ -13,16 +13,18 @@ const FRESH: OnboardingData = {
   dataMode: null,
 };
 
-export function useOnboarding(uid: string) {
+export function useOnboarding(uid: string, legacySettings: boolean) {
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const ref = doc(db, 'users', uid, 'meta', 'onboarding');
     let active = true;
+    let read = 0;
 
-    const unsub = onSnapshot(ref, async snap => {
-      if (!active) return;
+    const unsub = onSnapshot(ref, { includeMetadataChanges: true }, async snap => {
+      if (!active || snap.metadata.fromCache) return;
+      const attempt = ++read;
 
       if (snap.exists()) {
         setOnboarding(snap.data() as OnboardingData);
@@ -30,44 +32,32 @@ export function useOnboarding(uid: string) {
         return;
       }
 
-      // Server confirms doc doesn't exist — check for existing transactions
-      if (!snap.metadata.fromCache) {
-        try {
-          const txSnap = await getDocs(query(
-            collection(db, 'users', uid, 'transactions'), limit(1),
-          ));
-          if (!active) return;
-
-          if (!txSnap.empty) {
-            // Existing user without onboarding doc — mark completed silently
-            const completed: OnboardingData = {
-              completed: true,
-              version: ONBOARDING_VERSION,
-              currentStep: 0,
-              goals: [],
-              dataMode: null,
-            };
-            // onSnapshot will fire again with the new doc → loading false
-            setDoc(ref, completed);
-          } else {
-            // Brand-new user
-            setOnboarding(FRESH);
-            setLoading(false);
-          }
-        } catch {
-          if (!active) return;
-          setOnboarding(FRESH);
-          setLoading(false);
-        }
+      if (legacySettings) {
+        setOnboarding({ ...FRESH, completed: true });
+        setLoading(false);
+        return;
       }
-      // fromCache + !exists: keep loading, wait for server confirmation
+      try {
+        const transactions = await getDocsFromServer(query(collection(db, 'users', uid, 'transactions'), limit(1)));
+        if (!active || attempt !== read) return;
+        setOnboarding({ ...FRESH, completed: !transactions.empty });
+        setLoading(false);
+      } catch {
+        if (!active || attempt !== read) return;
+        setOnboarding({ ...FRESH, completed: true });
+        setLoading(false);
+      }
+    }, () => {
+      if (!active) return;
+      setOnboarding({ ...FRESH, completed: true });
+      setLoading(false);
     });
 
     return () => {
       active = false;
       unsub();
     };
-  }, [uid]);
+  }, [uid, legacySettings]);
 
   const updateOnboarding = (patch: Partial<OnboardingData>) => {
     setDoc(doc(db, 'users', uid, 'meta', 'onboarding'), patch, { merge: true });

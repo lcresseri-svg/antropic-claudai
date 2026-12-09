@@ -1,6 +1,6 @@
 import {validateMacroScopeChange} from './macroCategories';
 import {describe,expect,it} from 'vitest';
-import {assignCategoryMacro,categorySettingsPayload,legacyMacroDefinitions,resolveMacroId,validateMacroName} from './macroCategories';
+import {assignCategoryMacro,legacyMacroDefinitions,resolveMacroId,validateMacroName} from './macroCategories';
 import type {CategoryDef,MacroCategoryDef} from '../types';
 
 const expense:MacroCategoryDef={id:'expense',label:'Lungo termine',icon:'🏠',color:'#123456'};
@@ -24,15 +24,13 @@ describe('separate expense and investment macro definitions',()=>{
   expect(()=>validateMacroName(' lungo TERMINE ','new',[expense,investment],'investment')).toThrow('Esiste già');
   expect(()=>validateMacroName('lungo termine','new',[expense,investment],'expense')).toThrow('Esiste già');
  });
- it('materializes only expense legacy text alongside investment definitions on the first assignment',()=>{
+ it('resolves expense legacy text alongside investment definitions',()=>{
   const legacy:CategoryDef={...category,id:'casa',kind:'expense',macroCategory:' Casa '};
   const definitions=[...legacyMacroDefinitions([legacy,{...category,macroCategory:'Casa'}]),investment];
   expect(definitions).toHaveLength(2);
   expect(resolveMacroId(legacy,definitions)).toBe('legacy:casa');
   expect(resolveMacroId({...category,macroCategory:'Casa'},definitions)).toBe('');
-  const payload=categorySettingsPayload([assignCategoryMacro(category,'investment',definitions),legacy],definitions,false);
-  expect(payload.macroCategories).toEqual(definitions);
-  expect(resolveMacroId(payload.categories[0],payload.macroCategories!)).toBe('investment');
+  expect(resolveMacroId(assignCategoryMacro(category, 'investment', definitions), definitions)).toBe('investment');
  });
  it('clears deleted assignments and does not reuse investment legacy text',()=>{
   expect(resolveMacroId({...category,macroCategoryId:'deleted'},[investment])).toBe('');

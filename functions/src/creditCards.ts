@@ -70,7 +70,10 @@ export const reconcileCreditCardsOnTransactionWrite = onDocumentWritten(
 export const reconcileCreditCardsOnSettingsWrite = onDocumentWritten(
   { document: 'users/{userId}/meta/settings', region: 'europe-west1', retry: true },
   async event => {
-    if (isDeepStrictEqual(event.data?.before.data()?.accounts, event.data?.after.data()?.accounts)) return;
+    const previous = event.data?.before.data();
+    const next = event.data?.after.data();
+    if (next?.settingsLastOrigin === 'admin-restore') return;
+    if (isDeepStrictEqual(previous?.accounts, next?.accounts)) return;
     await reconcileCreditCardsForUser(event.params.userId);
   },
 );

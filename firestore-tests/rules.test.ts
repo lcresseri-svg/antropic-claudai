@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, afterAll, beforeEach, describe, it, expect } from 'vitest';
-import { ensureMonthlyBudget, saveMonthlyBudget, editLegacyBudget, revisionOf } from '../sunny/src/features/budget/monthlyBudgetStore';
+import { readMonthlyBudget, saveMonthlyBudget, editLegacyBudget, revisionOf } from '../sunny/src/features/budget/monthlyBudgetStore';
 import { insertCatalogEmojiInto, subscribeCatalogFrom } from '../sunny/src/shared/emojiCatalogStore';
 import {
   initializeTestEnvironment, assertSucceeds, assertFails,
@@ -112,7 +112,7 @@ describe('global emoji catalog', () => {
 
 describe('planningV3 validation',()=>{
   const plan=(v:unknown)=>({month:'2026-10',savingsTarget:0,categoryBudgets:{},incomeBudgets:{},investmentBudgets:{},
-    status:'draft',source:'manual',planningV3:v});
+    status:'draft',source:'manual',revision:1,planningV3:v});
   const valid={schemaVersion:1,inputsReviewedAt:1,cashInvestmentBudgets:{pension:200,zero:0}};
   it('accepts explicit zero and owner, denies other uid and invalid fields',async()=>{
     const db=dbOf(A);
@@ -134,54 +134,50 @@ describe('planningV3 validation',()=>{
   });
 });
 
-describe('production budget repository on real emulator transactions',()=>{
-  it('server rejection cannot claim success or partially change the plan',async()=>{
-    const db=dbOf(A) as any,now=new Date(2026,9,10),path=`users/${A}/budgetHistory/2026-10`;
-    await ensureMonthlyBudget(db,A,now);
-    const base=(await getDoc(doc(db,path))).data() as any;
-    const invalid={...base,savingsTarget:999,planningV3:{schemaVersion:1,inputsReviewedAt:1,cashInvestmentBudgets:{},unknown:true}};
-    await expect(saveMonthlyBudget(db,A,'2026-10',invalid,revisionOf(base),now)).rejects.toThrow();
-    expect((await getDoc(doc(db,path))).data()?.savingsTarget).toBe(0);
-    expect((await getDoc(doc(db,`users/${A}/meta/budget`))).data()?.savingsTarget).toBe(0);
-  },30000);
-  it('normalizes the partial budget legitimately written by onboarding',async()=>{
-    const db=dbOf(A) as any;
-    await setDoc(doc(db,`users/${A}/meta/budget`),{savingsTarget:350});
-    await ensureMonthlyBudget(db,A,new Date(2026,9,10));
-    const result=(await getDoc(doc(db,`users/${A}/budgetHistory/2026-10`))).data()!;
-    expect(result.savingsTarget).toBe(350);
-    expect(result.suggestionAccepted).toBe(false);
+describe('production budget repository on real emulator transactions', () => {
+  const path = 'users/userA/budgetHistory/2026-10';
+  const mirror = 'users/userA/meta/budget';
+  const now = new Date(2026, 9, 10);
+
+  it('does not partially write a rejected edit', async () => {
+    const db = dbOf(A);
+    const base = await readMonthlyBudget(db as any, A, '2026-10');
+    const invalid = { ...base, savingsTarget: 999, planningV3: {
+      schemaVersion: 1 as const, inputsReviewedAt: 1, cashInvestmentBudgets: {}, unknown: true,
+    } };
+    await expect(saveMonthlyBudget(db as any, A, '2026-10', invalid, null, now)).rejects.toThrow();
+    expect((await getDoc(doc(db, path))).exists()).toBe(false);
+    expect((await getDoc(doc(db, mirror))).exists()).toBe(false);
+  }, 30000);
+
+  it('loads legacy partial onboarding preferences without writing during login', async () => {
+    const db = dbOf(A);
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), mirror), { savingsTarget: 350 }));
+    const plan = await readMonthlyBudget(db as any, A, '2026-10');
+    expect(plan).toMatchObject({ savingsTarget: 350, isPreview: true, suggestionAccepted: false });
+    expect((await getDoc(doc(db, path))).exists()).toBe(false);
+    expect((await getDoc(doc(db, mirror))).data()).toEqual({ savingsTarget: 350 });
   });
-  it('refreshes current mirror when a preplanned future month becomes current',async()=>{
-    const db=dbOf(A) as any,oct=new Date(2026,9,10);
-    await ensureMonthlyBudget(db,A,oct);
-    const old=(await getDoc(doc(db,`users/${A}/budgetHistory/2026-10`))).data() as any;
-    await saveMonthlyBudget(db,A,'2026-11',{...old,month:'2026-11',savingsTarget:777},null,oct);
-    await ensureMonthlyBudget(db,A,new Date(2026,10,1));
-    expect((await getDoc(doc(db,`users/${A}/meta/budget`))).data()?.savingsTarget).toBe(777);
-    expect((await getDoc(doc(db,`users/${A}/budgetHistory/2026-11`))).data()?.revision).toBe(1);
+
+  it('uses the preplanned month and never rewrites the legacy fallback at rollover', async () => {
+    const db = dbOf(A);
+    const base = await readMonthlyBudget(db as any, A, '2026-10');
+    await saveMonthlyBudget(db as any, A, '2026-11', { ...base, month: '2026-11', savingsTarget: 777 }, null, now);
+    expect(await readMonthlyBudget(db as any, A, '2026-11')).toMatchObject({ savingsTarget: 777, revision: 1 });
+    expect((await getDoc(doc(db, mirror))).exists()).toBe(false);
   });
-  it('two initializers and two editors cannot overwrite each other; mirror is atomic',async()=>{
-    const db=dbOf(A) as any,now=new Date(2026,9,10);
-    await Promise.all([ensureMonthlyBudget(db,A,now),ensureMonthlyBudget(db,A,now)]);
-    const path=`users/${A}/budgetHistory/2026-10`,mirror=`users/${A}/meta/budget`;
-    const initial=(await getDoc(doc(db,path))).data() as any;
-    expect(initial.revision).toBe(1);
-    const draft={...initial,incomeBudgets:{salary:2400},savingsTarget:400,categoryBudgets:{a:1700},
-      planningV3:{schemaVersion:1 as const,inputsReviewedAt:now.getTime(),cashInvestmentBudgets:{f:200}}};
-    const result=await Promise.allSettled([
-      saveMonthlyBudget(db,A,'2026-10',draft,revisionOf(initial),now),
-      saveMonthlyBudget(db,A,'2026-10',{...draft,savingsTarget:450},revisionOf(initial),now),
+
+  it('rejects concurrent creates and stale revisions, including legacy clients', async () => {
+    const db = dbOf(A);
+    const draft = await readMonthlyBudget(db as any, A, '2026-10');
+    const results = await Promise.allSettled([
+      saveMonthlyBudget(db as any, A, '2026-10', { ...draft, savingsTarget: 400 }, revisionOf(draft), now),
+      saveMonthlyBudget(db as any, A, '2026-10', { ...draft, savingsTarget: 450 }, revisionOf(draft), now),
     ]);
-    expect(result.filter(r=>r.status==='fulfilled')).toHaveLength(1);
-    expect(result.filter(r=>r.status==='rejected')).toHaveLength(1);
-    const saved=(await getDoc(doc(db,path))).data()!;
-    expect((await getDoc(doc(db,mirror))).data()?.savingsTarget).toBe(saved.savingsTarget);
-    await saveMonthlyBudget(db,A,'2026-11',{...draft,month:'2026-11'},null,now);
-    expect((await getDoc(doc(db,mirror))).data()?.savingsTarget).toBe(saved.savingsTarget);
-    await editLegacyBudget(db,A,'2026-10',b=>({...b,savingsTarget:250}),now);
-    expect((await getDoc(doc(db,path))).data()?.planningV3.inputsReviewedAt).toBe(0);
-    expect((await getDoc(doc(db,path))).data()?.planningV3.cashInvestmentBudgets).toEqual({f:200});
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter(result => result.status === 'rejected')).toHaveLength(1);
+    await assertFails(updateDoc(doc(db, path), { savingsTarget: 999 }));
+    expect((await getDoc(doc(db, path))).data()?.revision).toBe(1);
   });
 });
 
@@ -332,40 +328,43 @@ describe('forecastSnapshots (write-once)', () => {
 });
 
 describe('meta/* specific rules', () => {
-  it('settings: valid payload ok; bad theme / huge categories rejected', async () => {
-    const db = dbOf(A);
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`),
-      { categories: [], accounts: [], theme: 'dark', enableBudget: true }));
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`),
-      { theme: 'system' })); // legacy value stays accepted
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`), { theme: 'neon' }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`), { enableBudget: 'yes' }));
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`), {
-      applePayCardMappings: [{ cardKey: 'card-1', cardLabel: 'Visa', accountId: 'cc' }],
+  it('settings: only the owner can read and every client write is denied', async () => {
+    const path = 'users/userA/meta/settings';
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), path), {
+      categories: [], accounts: [], settingsRevision: 4, theme: 'dark',
     }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`), {
-      applePayCardMappings: Array.from({ length: 51 }, (_, i) => ({ cardKey: `c${i}` })),
-    }));
-    // Riserva di sicurezza (liquidità disponibile): numero mai negativo.
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`), { cashReserve: 0 }));
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`), { cashReserve: 1500 }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`), { cashReserve: -1 }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`), { cashReserve: '500' }));
-    // Ordine dei blocchi della home: lista corta. Il contenuto lo filtra il
-    // client (gli id sconosciuti vengono scartati), qui conta solo il tipo.
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`),
-      { homeOrder: ['mossa', 'ritmo', 'uscite', 'patrimonio'] }));
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/settings`), { homeOrder: [] }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`), { homeOrder: 'mossa' }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/settings`),
-      { homeOrder: Array.from({ length: 21 }, (_, i) => `b${i}`) }));
+    const ref = doc(dbOf(A), path);
+    await assertSucceeds(getDoc(ref));
+    const root = doc(dbOf(A), 'users', A);
+    await assertSucceeds(setDoc(root, { test: true }));
+    await assertFails(deleteDoc(root));
+    await assertFails(getDoc(doc(dbOf(B), path)));
+    await assertFails(setDoc(ref, { categories: [], settingsRevision: 5 }));
+    await assertFails(updateDoc(ref, { theme: 'light', settingsRevision: 5 }));
+    await assertFails(deleteDoc(ref));
+    await assertFails(setDoc(doc(dbOf(B), 'users/userB/meta/settings'), { settingsRevision: 0 }));
   });
-  it('budget: negative savingsTarget rejected; maps required when present', async () => {
+  it('history is invisible and immutable even for clients with an admin claim', async () => {
+    const path = 'users/userA/settingsVersions/0';
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), path), { uid: A }));
+    for (const db of [dbOf(A), dbOf(B), env.authenticatedContext(ADMIN, { settingsAdmin: true }).firestore()]) {
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(updateDoc(doc(db, path), { stamp: 1 }));
+      await assertFails(deleteDoc(doc(db, path)));
+      await assertFails(setDoc(doc(db, 'users/userA/settingsVersions/1'), { uid: A }));
+    }
+  });
+  it('legacy budget and reminder preferences are read-only; FCM token updates remain supported', async () => {
+    const budget = 'users/userA/meta/budget', push = 'users/userA/meta/push';
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), budget), { savingsTarget: 5 });
+      await setDoc(doc(ctx.firestore(), push), { reminders: { monthly: false } });
+    });
     const db = dbOf(A);
-    await assertSucceeds(setDoc(doc(db, `users/${A}/meta/budget`),
-      { savingsTarget: 500, categoryBudgets: { spesa: 300 } }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/budget`), { savingsTarget: -1 }));
-    await assertFails(setDoc(doc(db, `users/${A}/meta/budget`), { categoryBudgets: 'tutte' }));
+    await assertSucceeds(getDoc(doc(db, budget)));
+    await assertFails(setDoc(doc(db, budget), { savingsTarget: 500 }));
+    await assertSucceeds(setDoc(doc(db, push), { tokens: { sample: true } }, { merge: true }));
+    await assertFails(setDoc(doc(db, push), { reminders: { monthly: true } }, { merge: true }));
   });
   it('aiCoach: client read ok, client write denied (Admin SDK only)', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -411,7 +410,7 @@ describe('monthlyPlans', () => {
   const plan = (over: Record<string, unknown> = {}) => ({
     month: '2026-07', version: 1, expectedIncome: 2400, savingsTarget: 500,
     categoryBudgets: { spesa: 300 }, plannedEvents: [], status: 'draft',
-    source: 'manual', ...over,
+    source: 'manual', revision: 1, ...over,
   });
   it('owner write ok; id/month mismatch and bad enums rejected', async () => {
     const db = dbOf(A);

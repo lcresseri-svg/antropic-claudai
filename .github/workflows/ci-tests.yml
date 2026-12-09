@@ -74,4 +74,4 @@ jobs:
       - name: Run rules and financial integration tests on the emulator
         run: >-
           npx -y firebase-tools@13 emulators:exec --only firestore --project sunny-test
-          "npm --prefix firestore-tests run test && npm --prefix sunny run test -- src/features/investments/investmentRefundGuards.emulator.test.ts src/features/transactions/refundReceiptStore.emulator.test.ts"
+          "npm --prefix firestore-tests run test && npm --prefix sunny run test -- src/features/investments/investmentValueSync.emulator.test.ts src/features/investments/investmentRefundGuards.emulator.test.ts src/features/transactions/refundReceiptStore.emulator.test.ts"

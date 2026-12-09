@@ -14,7 +14,7 @@ import {
   MonthlyPlanV2, planMonthKey, prevPlanMonth,
   buildPlanFromRecurring, copyPlanFromPrevious, confirmPlan, comparePlan,
 } from './monthlyPlanV2';
-import { loadMonthlyPlan, saveMonthlyPlan } from './monthlyPlanStore';
+import { loadMonthlyPlan, saveMonthlyPlan, type SavedMonthlyPlan } from './monthlyPlanStore';
 import { computeUnifiedForecast } from '../forecast/service/forecastService';
 
 interface Props {
@@ -35,8 +35,10 @@ export function MonthlyPlanScreen({ user, transactions, monthlyIncome, monthlyIn
   const navigate = useNavigate();
   const ui3 = useUiVersion() === '3.0';
   const { visibleCategories, getCat } = useSettings();
-  const [plan, setPlan] = useState<MonthlyPlanV2 | null>(null);
+  const [plan, setPlan] = useState<SavedMonthlyPlan | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [readError, setReadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -46,11 +48,13 @@ export function MonthlyPlanScreen({ user, transactions, monthlyIncome, monthlyIn
 
   useEffect(() => {
     let cancelled = false;
+    setReadError(false);
+    setLoaded(false);
     loadMonthlyPlan(user.uid, month)
       .then(p => { if (!cancelled) { setPlan(p); setLoaded(true); } })
-      .catch(() => { if (!cancelled) setLoaded(true); });
+      .catch(() => { if (!cancelled) setReadError(true); });
     return () => { cancelled = true; };
-  }, [user.uid, month]);
+  }, [user.uid, month, attempt]);
 
   const forecast = useMemo(() => computeUnifiedForecast('v3', {
     transactions,
@@ -68,11 +72,10 @@ export function MonthlyPlanScreen({ user, transactions, monthlyIncome, monthlyIn
   const persist = async (next: MonthlyPlanV2, note: string) => {
     setBusy(true); setMsg(null);
     try {
-      await saveMonthlyPlan(user.uid, next);
-      setPlan(next);
+      setPlan(await saveMonthlyPlan(user.uid, next, plan ? plan.revision ?? 0 : null));
       setMsg(note);
-    } catch {
-      setMsg('Salvataggio non riuscito. Riprova.');
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : 'Salvataggio non riuscito. Riprova.');
     } finally { setBusy(false); }
   };
 
@@ -99,7 +102,7 @@ export function MonthlyPlanScreen({ user, transactions, monthlyIncome, monthlyIn
     <div className="pb-32 space-y-5 max-w-lg">
       <PageToolbar title={`Piano di ${formatMonthLong(month)}`} backTo="/budget"/>
 
-      {!loaded ? (
+      {readError ? <p role="status">Piano non disponibile. <button type="button" onClick={() => setAttempt(n => n + 1)}>Riprova</button></p> : !loaded ? (
         <p className="text-sm text-secondary" role="status">Caricamento…</p>
       ) : !plan ? (
         <section className="bg-card rounded-2xl p-5 space-y-3">

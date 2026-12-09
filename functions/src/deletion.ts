@@ -1,5 +1,7 @@
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
-import { db, logError } from './shared';
+import { Timestamp } from 'firebase-admin/firestore';
+import { region } from 'firebase-functions/v1';
+import { db } from './shared';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // USER CLEANUP
@@ -8,48 +10,43 @@ import { db, logError } from './shared';
 // delete all their transactions and settings to avoid orphaned data.
 // ─────────────────────────────────────────────────────────────────────────────
 
+export const settingsDeletionMarker = (uid: string) => db.collection('settingsDeletionMarkers').doc(uid);
+
+async function purgeUserData(uid: string): Promise<void> {
+  const removeOwned = async (collection: string, field: string) => {
+    const docs = await db.collection(collection).where(field, '==', uid).get();
+    for (let i = 0; i < docs.size; i += 400) {
+      const batch = db.batch();
+      for (const snap of docs.docs.slice(i, i + 400)) batch.delete(snap.ref);
+      await batch.commit();
+    }
+  };
+
+  await Promise.all([
+    db.recursiveDelete(db.collection('users').doc(uid)),
+    removeOwned('expenseTokens', 'uid'),
+    removeOwned('feedback', 'userId'),
+  ]);
+  console.log('onUserDeleted: purged all data for user', uid);
+}
+
 export const onUserDeleted = onDocumentDeleted(
-  // Recursive delete of large datasets can take a while: give it room.
-  { document: 'users/{userId}', region: 'europe-west1', timeoutSeconds: 540, memory: '512MiB' },
-  async (event) => {
-    const userId = event.params.userId;
-
-    // 1) Wipe the user document and EVERY subcollection under it in one call:
-    //    transactions, meta/* (incl. meta/activity), events/*, budgetHistory/*,
-    //    forecastSnapshots/*, derived/*, … recursiveDelete paginates internally
-    //    and is safe on large datasets — so metrics activity/events are purged too.
-    try {
-      await db.recursiveDelete(db.doc(`users/${userId}`));
-    } catch (err) {
-      logError(`onUserDeleted: recursiveDelete failed for ${userId}`, err);
-    }
-
-    // 2) Expense-shortcut tokens are top-level (not under the user) — delete the
-    //    ones owned by this user so no orphaned credentials remain.
-    try {
-      const toks = await db.collection('expenseTokens').where('uid', '==', userId).get();
-      for (let i = 0; i < toks.docs.length; i += 400) {
-        const batch = db.batch();
-        toks.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
-        await batch.commit();
-      }
-    } catch (err) {
-      logError(`onUserDeleted: expenseTokens cleanup failed for ${userId}`, err);
-    }
-
-    // 3) Feedback is a top-level collection carrying the user's uid/email —
-    //    purge it for full account deletion (privacy).
-    try {
-      const fb = await db.collection('feedback').where('userId', '==', userId).get();
-      for (let i = 0; i < fb.docs.length; i += 400) {
-        const batch = db.batch();
-        fb.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
-        await batch.commit();
-      }
-    } catch (err) {
-      logError(`onUserDeleted: feedback cleanup failed for ${userId}`, err);
-    }
-
-    console.log(`onUserDeleted: purged all data for user ${userId}`);
-  }
+  { document: 'users/{userId}', region: 'europe-west1', timeoutSeconds: 540, memory: '512MiB', retry: true },
+  event => purgeUserData(event.params.userId),
 );
+
+// Only a confirmed Firebase Auth deletion or a privileged root deletion can
+// cascade into protected settings history. Legacy accounts can lack a root.
+export const onSettingsUserDeleted = region('europe-west1').runWith({
+  failurePolicy: true, timeoutSeconds: 540, memory: '512MB',
+}).auth.user().onDelete(async user => {
+  const root = db.collection('users').doc(user.uid);
+  const handedOff = await db.runTransaction(async tx => {
+    const exists = (await tx.get(root)).exists;
+    // Keep an expiring tombstone past the lifetime of an already minted ID token.
+    tx.set(settingsDeletionMarker(user.uid), { expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000) });
+    if (exists) tx.delete(root);
+    return exists;
+  });
+  if (!handedOff) await purgeUserData(user.uid);
+});

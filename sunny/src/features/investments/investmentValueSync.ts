@@ -1,10 +1,10 @@
+import { readInvestmentValues } from './legacyInvestmentValues';
 import {isAdminUser} from '../../shared/featureFlags';
 import {automationCall} from './useInvestmentAutomation';
 /**
  * Controvalore sync — Firestore I/O. Ogni operazione di scrittura sulle
  * transazioni passa da qui quando può toccare il controvalore: documento/i e
- * `meta/settings.categories` vengono aggiornati in UNA transazione Firestore
- * (letture prima, scritture dopo), quindi:
+ * controvalore della posizione vengono aggiornati nella stessa transazione (letture prima, scritture dopo), quindi:
  *
  *  - atomicità: stamp `valueEffect` e nuovo currentValue committano insieme;
  *  - idempotenza: lo stamp è riletto dentro la transazione — un retry o una
@@ -193,7 +193,8 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
       if (plan.request) { requestIndex.push(changes.length); changes.push(plan.request); }
       else requestIndex.push(null);
     }
-    const result = applyValueChanges(categories, changes, todayISO);
+    const values = await readInvestmentValues(db, uid, trx, categories, changes.map(change => change.category));
+    const result = applyValueChanges(values.categories, changes, todayISO);
 
     // ── Writes ───────────────────────────────────────────────────────────────
     const now = Date.now();
@@ -206,7 +207,7 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
     });
 
     if (result.changed && settingsSnap.exists()) {
-      trx.update(settingsRef, { categories: stripUndefined(result.categories) });
+      values.write(result.categories);
     }
   });
 }
@@ -426,7 +427,8 @@ export async function patchTransactionsSynced(
         if (r.plan.request) { requestIndex.push(changes.length); changes.push(r.plan.request); }
         else requestIndex.push(null);
       }
-      const result = applyValueChanges(categories, changes, todayISO);
+      const values = await readInvestmentValues(db, uid, trx, categories, changes.map(change => change.category));
+      const result = applyValueChanges(values.categories, changes, todayISO);
 
       const now = Date.now();
       rows.forEach((r, i) => {
@@ -435,7 +437,7 @@ export async function patchTransactionsSynced(
         trx.set(r.ref, buildPayload(r.data, r.plan, appliedChange, now));
       });
       if (result.changed && settingsSnap.exists()) {
-        trx.update(settingsRef, { categories: stripUndefined(result.categories) });
+        values.write(result.categories);
       }
     });
   }
@@ -489,7 +491,8 @@ export async function reconcilePendingInvestments(uid: string, candidateIds: str
       }
       if (due.length === 0) return;
 
-      const result = applyValueChanges(categories, due.map(d => d.request), todayISO);
+      const values = await readInvestmentValues(db, uid, trx, categories, due.map(d => d.request.category));
+      const result = applyValueChanges(values.categories, due.map(d => d.request), todayISO);
       const now = Date.now();
       due.forEach((d, idx) => {
         trx.update(d.ref, {
@@ -502,7 +505,7 @@ export async function reconcilePendingInvestments(uid: string, candidateIds: str
         });
       });
       if (result.changed && settingsSnap.exists()) {
-        trx.update(settingsRef, { categories: stripUndefined(result.categories) });
+        values.write(result.categories);
       }
     });
   }

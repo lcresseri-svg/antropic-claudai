@@ -9,5 +9,9 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "settingsVersions", "fieldPath": "snapshot", "indexes": [] },
+    { "collectionGroup": "settingsVersions", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "settingsDeletionMarkers", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
+  ]
 }

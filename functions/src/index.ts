@@ -36,9 +36,11 @@ export {
   receiveApplePayPayment,
 } from './shortcuts';
 export { rollupMetrics, testMetricsRollup } from './metrics';
-export { onUserDeleted } from './deletion';
+export { onUserDeleted, onSettingsUserDeleted } from './deletion';
 export { onFeedbackCreated } from './feedback';
 
 export { reconcileCreditCardsOnTransactionWrite, reconcileCreditCardsOnSettingsWrite, processCreditCardSettlements } from './creditCards';
 
 export {investmentAutomation,syncInvestmentValuations} from "./investmentValuation";
+
+export { manageSettings } from './settings';

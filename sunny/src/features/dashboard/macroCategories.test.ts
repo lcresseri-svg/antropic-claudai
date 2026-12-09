@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {groupExpenseMacros} from './macroCategories';
-import {categorySettingsPayload,assignCategoryMacro,legacyMacroDefinitions,resolveMacroId,validateMacroName} from '../../shared/macroCategories';
+import {assignCategoryMacro,legacyMacroDefinitions,resolveMacroId,validateMacroName} from '../../shared/macroCategories';
 import {CategoryDef,MacroCategoryDef} from '../../types';
 import {CategorySpendingSummary} from './categoryAnalytics';
 const cats:CategoryDef[]=[{id:'a',label:'Affitto',icon:'',color:'#123456',kind:'expense',macroCategory:' Casa '},{id:'b',label:'Bollette',icon:'',color:'#123456',kind:'expense',macroCategory:'casa'},{id:'i',label:'Stipendio',icon:'',color:'#123456',kind:'income'}];
@@ -37,13 +37,4 @@ describe('macro category definitions and assignment',()=>{
   expect(groups.reduce((s,g)=>s+g.amount,0)).toBe(150);expect(groups).toHaveLength(2);
   expect(groupExpenseMacros([],cats,0,[macro])).toEqual([]);
  });
-});
-
-it('materializes legacy definitions atomically on the first category edit',()=>{
- const macros=legacyMacroDefinitions([cats[0]]);
- const assigned=assignCategoryMacro(cats[0],macros[0].id,macros);
- const payload=categorySettingsPayload([assigned],macros,false);
- expect(payload.macroCategories).toEqual(macros);
- expect(resolveMacroId(payload.categories[0],payload.macroCategories!)).toBe(macros[0].id);
- expect(categorySettingsPayload([assigned],macros,true)).not.toHaveProperty('macroCategories');
 });

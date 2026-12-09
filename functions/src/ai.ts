@@ -145,10 +145,16 @@ export const generateAffordabilityAdvice = onRequest(
       const nowDate = new Date(`${todayISO}T12:00:00Z`);
       const cutoff = new Date(nowDate); cutoff.setUTCDate(cutoff.getUTCDate() - 90);
       const cutoffStr = cutoff.toISOString().slice(0, 10);
-      const [txSnap, budgetSnap] = await Promise.all([
-        db.collection(`users/${uid}/transactions`).where('date', '>=', cutoffStr).get(),
-        db.doc(`users/${uid}/meta/budget`).get(),
+      const period = todayISO.slice(0, 7);
+      const previousMonth = new Date(Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+      const budgetHistory = db.collection('users/' + uid + '/budgetHistory');
+      const [txSnap, monthlyBudget] = await Promise.all([
+        db.collection('users/' + uid + '/transactions').where('date', '>=', cutoffStr).get(),
+        budgetHistory.doc(period).get(),
       ]);
+      let budgetSnap = monthlyBudget;
+      if (!budgetSnap.exists) budgetSnap = await budgetHistory.doc(previousMonth).get();
+      if (!budgetSnap.exists) budgetSnap = await db.doc('users/' + uid + '/meta/budget').get();
 
       type TxDoc = RefundStatisticsTransaction & {
         type?: string; amount?: number; shared?: number; category?: string;

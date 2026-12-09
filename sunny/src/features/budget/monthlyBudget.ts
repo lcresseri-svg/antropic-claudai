@@ -2,8 +2,7 @@
  * Monthly budget model + pure helpers (section 17).
  *
  * Sunny historically stored a single, month-less budget at users/{uid}/meta/budget.
- * That document is kept as a backward-compatible MIRROR of the current month's
- * budget, but the source of truth for "what was the budget in month M" is now a
+ * That document is a read-only fallback for legacy users. The source of truth is a
  * per-month snapshot in users/{uid}/budgetHistory/{YYYY-MM}.
  *
  * This module is pure (no Firebase, no React) so it can be unit-tested; the
@@ -21,6 +20,8 @@ export type MonthlyBudgetSource =
 
 export interface MonthlyBudget {
   revision?: number;
+  /** Local proposal for a month with no server document. */
+  isPreview?: true;
   planningV3?: {
     schemaVersion: 1;
     /** Zero means copied/changed by a legacy writer and not yet reviewed. */

@@ -322,7 +322,7 @@ export const remindMonthEnd = onSchedule(
 // reminder uses). Sends ONE positive insight, chosen at random, from a pool the
 // client pre-computes at users/{uid}/derived/encouraging:
 //   { items: [{ title, detail, minDepth }], updatedAt, lastSentTitle?, lastSentAt? }
-// Only users who opted in (meta/push.reminders.encouragement === true) and have
+// Only users who opted in (reminders.encouragement === true) and have
 // at least one FCM token receive it. This preference defaults OFF.
 //
 // "Random" = the chosen insight is random, NOT the time of day. Per-user random
@@ -344,13 +344,12 @@ export const sendEncouragingInsight = onSchedule(
       const data = d.data() ?? {};
       const tokens = (data.tokens ?? {}) as Record<string, boolean>;
       if (Object.keys(tokens).length === 0) continue;
-      const reminders = (data.reminders ?? {}) as Record<string, boolean>;
-      if (reminders.encouragement !== true) continue; // opt-in only; default OFF
       const userId = d.ref.parent.parent?.id;
       if (!userId) continue;
 
-      // Per-user analysis depth (default 'medium', matching the app default).
-      const settingsSnap = await db.doc(`users/${userId}/meta/settings`).get();
+      const settingsSnap = await db.doc('users/' + userId + '/meta/settings').get();
+      const reminders = { ...data.reminders, ...settingsSnap.data()?.reminders } as Record<string, boolean>;
+      if (reminders.encouragement !== true) continue;
       const depth = ((settingsSnap.data()?.insightDepth) as string | undefined) ?? 'medium';
       const depthIdx = Math.max(0, INSIGHT_DEPTH_ORDER.indexOf(depth));
 

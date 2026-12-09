@@ -10,46 +10,48 @@
  * Skipped automatically when the emulator isn't reachable (FIRESTORE_EMULATOR_HOST
  * unset), so the normal unit run stays green.
  */
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { initializeApp, deleteApp } from 'firebase/app';
 import {
-  getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, collection, getDocs,
+  getFirestore, connectFirestoreEmulator, doc, getDoc, collection, getDocs,
 } from 'firebase/firestore';
 import { accountDelta } from '../../shared/financialFlow';
 import type { Transaction } from '../../types';
 import { buildInvestmentDeposit, buildInvestmentWithdrawal } from './investmentTransactionBuilder';
-import { getAuth, connectAuthEmulator, signInAnonymously } from 'firebase/auth';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, type RulesTestEnvironment } from '../../../../firestore-tests/node_modules/@firebase/rules-unit-testing';
+import { doc as seedDoc, setDoc as seedSetDoc, deleteDoc as seedDeleteDoc } from '../../../../firestore-tests/node_modules/firebase/firestore';
 
 const EMU = process.env.FIRESTORE_EMULATOR_HOST;
-const AUTH_EMU = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const run = EMU ? describe : describe.skip;
 
 // Point the sync module's `db` at the emulator BEFORE it is imported.
-const app = initializeApp({ projectId: 'sunny-test', apiKey: 'fake' }, `emu-${Date.now()}`);
+const projectId = 'demo-sunny-legacy-values';
+const UID = 'user-emulator-1';
+const app = initializeApp({ projectId, apiKey: 'fake' }, `emu-${Date.now()}`);
 const db = getFirestore(app);
-const authClient = getAuth(app);
 if (EMU) {
   const [host, port] = EMU.split(':');
-  connectFirestoreEmulator(db, host, Number(port));
-  if (AUTH_EMU) connectAuthEmulator(authClient, `http://${AUTH_EMU}`, { disableWarnings: true });
+  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { sub: UID } });
 }
 vi.mock('../../lib/firebase', () => ({ db }));
 
-// When the Auth emulator is present we run under REAL security rules as an
-// authenticated user (uid = the signed-in user); otherwise an allow-all config.
-let UID = 'user-emulator-1';
+let env: RulesTestEnvironment;
+const seed = (settings: Record<string, unknown>, resetValue = false) => env.withSecurityRulesDisabled(async context => {
+  await seedSetDoc(seedDoc(context.firestore(), 'users', UID, 'meta', 'settings'), settings);
+  if (resetValue) await seedDeleteDoc(seedDoc(context.firestore(), 'users', UID, 'legacyInvestmentValues', 'fondo'));
+});
+const readValue = async () => (await getDoc(doc(db, 'users', UID, 'legacyInvestmentValues', 'fondo'))).data()?.currentValue;
 
 run('investmentValueSync — delete a source-less investment (emulator + rules)', () => {
   let sync: typeof import('./investmentValueSync');
 
   beforeAll(async () => {
-    if (AUTH_EMU) {
-      const cred = await signInAnonymously(authClient);
-      UID = cred.user.uid;
-    }
+    env = await initializeTestEnvironment({ projectId, firestore: { rules: readFileSync(new URL('../../../../firestore.rules', import.meta.url), 'utf8') } });
+    await env.clearFirestore();
     sync = await import('./investmentValueSync');
     // Seed settings with one pension investment category (no currentValue yet).
-    await setDoc(doc(db, 'users', UID, 'meta', 'settings'), {
+    await seed({
       categories: [
         { id: 'fondo', label: 'Fondo pensione', icon: '🛡️', color: '#8FB0A0', kind: 'investment', fundType: 'pension' },
         { id: 'casa', label: 'Casa', icon: '🏠', color: '#ccc', kind: 'expense' },
@@ -77,23 +79,21 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
     const date = '2026-07-01';
     const category = 'fondo';
     const account = 'cc';
-    const settings = doc(db, 'users', UID, 'meta', 'settings');
     const transactions = collection(db, 'users', UID, 'transactions');
-    const value = async () => (await getDoc(settings)).data()?.categories.find((item: { id: string }) => item.id === category)?.currentValue;
     await sync.createTransactionsSynced(UID, buildInvestmentDeposit({ category, amount: 75, date, account }));
-    expect(await value()).toBe(75);
+    expect(await readValue()).toBe(75);
     const withdrawal = buildInvestmentWithdrawal({
       category, categoryLabel: 'Fondo pensione', amount: 25, deposited: 75, currentValue: 75, toAccount: account, date,
     });
     await sync.createTransactionsSynced(UID, withdrawal.transactions);
     const rows = (await getDocs(transactions)).docs.map(row => ({ ...row.data(), id: row.id }) as Transaction);
-    expect(await value()).toBe(50);
+    expect(await readValue()).toBe(50);
     expect(rows.reduce((cash, row) => cash + accountDelta(row, account), 0)).toBe(-50);
     expect(rows.map(row => row.type)).toEqual(['investment', 'investment']);
     const deposit = rows.find(row => row.direction === 'in')!;
     const withdrawalRow = rows.find(row => row.direction === 'out')!;
     await sync.deleteTransactionsSynced(UID, [deposit.id, withdrawalRow.id]);
-    expect(await value()).toBe(0);
+    expect(await readValue()).toBe(0);
   });
 
   it('creates (stamped) then DELETES a source-less deposit; currentValue reverts, doc gone', async () => {
@@ -110,9 +110,7 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
     // Managed: full amount applied to currentValue regardless of account/TFR.
     expect(created.data().valueEffect).toMatchObject({ category: 'fondo', delta: 300 });
 
-    const s1 = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    const cat1 = (s1.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo');
-    expect(cat1!.currentValue).toBe(300);
+    expect(await readValue()).toBe(300);
 
     // DELETE — this is the operation the user reports as broken.
     await sync.deleteTransactionsSynced(UID, [created.id]);
@@ -120,9 +118,7 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
     const afterDelete = await getDocs(col);
     expect(afterDelete.size).toBe(0); // the movement is really gone
 
-    const s2 = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    const cat2 = (s2.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo');
-    expect(cat2!.currentValue).toBe(0); // effect reverted exactly
+    expect(await readValue()).toBe(0); // effect reverted exactly
   });
 
   it('deletes a WITH-account deposit + its commission (group) atomically', async () => {
@@ -136,24 +132,21 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
     const dep = docs.find(d => d.data().type === 'investment')!;
     const fee = docs.find(d => d.data().type === 'expense')!;
 
-    const before = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    const cvBefore = (before.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo')!.currentValue ?? 0;
+    const cvBefore = await readValue();
 
     await sync.replaceGroupSynced(UID, [dep.id, fee.id], []);
 
     const after = await getDocs(col);
     expect(after.docs.some(d => d.id === dep.id || d.id === fee.id)).toBe(false);
-    const s = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    const cvAfter = (s.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo')!.currentValue ?? 0;
-    expect(cvAfter).toBe(cvBefore - 500);
+    expect(await readValue()).toBe(cvBefore - 500);
   });
 
-  it('revert writes settings back even with a REALISTIC doc (legacy fields + subscriptionDate)', async () => {
+  it('preserves legacy values and metadata while applying and reverting a movement', async () => {
     // Settings shaped like a real long-lived account: legacy ignored field,
     // extra toggles, and an investment category carrying subscriptionDate.
-    await setDoc(doc(db, 'users', UID, 'meta', 'settings'), {
+    await seed({
       categories: [
-        { id: 'fondo', label: 'Fondo pensione', icon: '🛡️', color: '#8FB0A0', kind: 'investment', fundType: 'pension', subscriptionDate: '2020-01-15', currentValue: 0 },
+        { id: 'fondo', label: 'Fondo pensione', icon: '🛡️', color: '#8FB0A0', kind: 'investment', fundType: 'pension', subscriptionDate: '2020-01-15', currentValue: 125 },
         { id: 'casa', label: 'Casa', icon: '🏠', color: '#ccc', kind: 'expense' },
       ],
       accounts: [{ id: 'cc', label: 'Conto', icon: '🏦', color: '#888' }],
@@ -164,7 +157,7 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
       enableBudget: true,
       aiEnabled: false,
       countInvestmentsInExpenses: true, // LEGACY field, ignored by the app
-    });
+    }, true);
 
     await sync.createTransactionsSynced(UID, [{
       type: 'investment', direction: 'in', description: 'Versamento', amount: 250,
@@ -172,14 +165,14 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
     }]);
     const col = collection(db, 'users', UID, 'transactions');
     const created = (await getDocs(col)).docs[0];
-    const s1 = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    expect((s1.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo')!.currentValue).toBe(250);
+    expect(await readValue()).toBe(375);
 
     await sync.deleteTransactionsSynced(UID, [created.id]);
 
     expect((await getDocs(col)).size).toBe(0);
     const s2 = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    expect((s2.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo')!.currentValue).toBe(0);
+    expect(await readValue()).toBe(125);
+    expect(s2.data()!.categories[0]).toMatchObject({ currentValue: 125, subscriptionDate: '2020-01-15' });
     // Legacy field survives untouched (no destructive migration).
     expect(s2.data()!.countInvestmentsInExpenses).toBe(true);
   });
@@ -193,15 +186,12 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
     }]);
     const col = collection(db, 'users', UID, 'transactions');
     const dep = (await getDocs(col)).docs.find(d => d.data().description === 'Senza conto')!;
-    const before = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    const cvBefore = (before.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo')!.currentValue ?? 0;
+    const cvBefore = await readValue();
 
     await sync.replaceGroupSynced(UID, [dep.id], [], { mustSync: true });
 
     expect((await getDocs(col)).docs.some(d => d.id === dep.id)).toBe(false);
-    const after = await getDoc(doc(db, 'users', UID, 'meta', 'settings'));
-    const cvAfter = (after.data()!.categories as { id: string; currentValue?: number }[]).find(c => c.id === 'fondo')!.currentValue ?? 0;
-    expect(cvAfter).toBe(cvBefore - 150);
+    expect(await readValue()).toBe(cvBefore - 150);
   });
 
   it('non-investment delete uses the offline-safe batch path (mustSync:false)', async () => {
@@ -216,8 +206,4 @@ run('investmentValueSync — delete a source-less investment (emulator + rules)'
   });
 });
 
-// Ensure the app is torn down so vitest can exit cleanly.
-if (EMU) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).__emuTeardown = () => deleteApp(app);
-}
+afterAll(async () => { await env?.cleanup(); await deleteApp(app); });

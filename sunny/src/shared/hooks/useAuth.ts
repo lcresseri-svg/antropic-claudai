@@ -3,10 +3,7 @@ import {
   User, onAuthStateChanged, signInWithPopup, signOut,
   deleteUser, reauthenticateWithPopup,
 } from 'firebase/auth';
-import {
-  collection, getDocs, doc, deleteDoc, writeBatch,
-} from 'firebase/firestore';
-import { auth, googleProvider, db } from '../../lib/firebase';
+import { auth, googleProvider } from '../../lib/firebase';
 
 function friendlyError(code: string): string {
   if (code.includes('popup-blocked') || code.includes('operation-not-supported') || code.includes('popup-closed-by-user')) {
@@ -20,29 +17,15 @@ function friendlyError(code: string): string {
   return 'Accesso non riuscito. Riprova.';
 }
 
-/** Delete every Firestore document belonging to a user while still authenticated. */
-async function purgeUserData(uid: string) {
-  const txCol = collection(db, 'users', uid, 'transactions');
-  const snap = await getDocs(txCol);
-  const ids = snap.docs.map(d => d.id);
-  for (let i = 0; i < ids.length; i += 450) {
-    const batch = writeBatch(db);
-    ids.slice(i, i + 450).forEach(id => batch.delete(doc(db, 'users', uid, 'transactions', id)));
-    await batch.commit();
-  }
-  // Settings doc + the user root doc (root deletion also triggers the
-  // onUserDeleted Cloud Function as a server-side safety net).
-  await deleteDoc(doc(db, 'users', uid, 'meta', 'settings')).catch(() => {});
-  await deleteDoc(doc(db, 'users', uid)).catch(() => {});
-}
-
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     return onAuthStateChanged(auth, u => {
+      setSession(id => id + 1);
       setUser(u);
       setLoading(false);
     });
@@ -62,14 +45,12 @@ export function useAuth() {
   const logOut = () => signOut(auth);
 
   /**
-   * Permanently delete the account: purges all Firestore data, then removes
-   * the Firebase Auth user. If Firebase requires a fresh login, re-authenticate
-   * via popup and retry. Throws on unexpected failure so the caller can surface it.
+   * Auth deletion triggers the server-side data purge. Firebase requires
+   * recent authentication before removing the user.
    */
   const deleteAccount = async () => {
     const u = auth.currentUser;
     if (!u) return;
-    await purgeUserData(u.uid);
     try {
       await deleteUser(u);
     } catch (e) {
@@ -83,5 +64,5 @@ export function useAuth() {
     }
   };
 
-  return { user, loading, error, signIn, logOut, deleteAccount };
+  return { user, loading, session, error, signIn, logOut, deleteAccount };
 }
