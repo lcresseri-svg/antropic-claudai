@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { disableNetwork, doc, enableNetwork, getDocFromServer } from 'firebase/firestore';
+import { disableNetwork, doc, enableNetwork, getDocFromServer, setDoc } from 'firebase/firestore';
 import type { Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchSettings, type SettingsSession } from '../sunny/src/shared/providers/settingsSession';
@@ -143,6 +143,21 @@ describe('accesso e sincronizzazione delle impostazioni — Firestore Emulator',
     await enableNetwork(client);
     await until(() => expect(session.latest()).toMatchObject({ status: 'ready', revision: 1, data: { theme: 'system' } }));
     await expect(edit([{ action: 'set', field: 'theme', value: 'dark' }], 0)).rejects.toMatchObject({ code: 'aborted' });
+  });
+
+  it('rifiuta il salvataggio in coda di una scheda con il vecchio client', async () => {
+    await seed();
+    const client = env.authenticatedContext(uid).firestore();
+    const ref = doc(client, 'users', uid, 'meta', 'settings');
+    await getDocFromServer(ref);
+    await disableNetwork(client);
+    const queued = setDoc(ref, { theme: 'dark', accounts: [{ id: 'legacy-default' }] }, { merge: true });
+    const check = expect(queued).rejects.toMatchObject({ code: 'permission-denied' });
+    await edit([{ action: 'set', field: 'theme', value: 'light' }], 0);
+    await enableNetwork(client);
+    await check;
+    expect((await read()).data()).toMatchObject({ ...settings, settingsRevision: 1, theme: 'light' });
+    expect((await versionDocs().get()).size).toBe(1);
   });
 
   it('un errore di autorizzazione non viene interpretato come documento assente', async () => {

@@ -26,7 +26,7 @@ import {automationCall} from './useInvestmentAutomation';
  */
 import {
   collection, doc, writeBatch, runTransaction, getDocs, getDoc,
-  DocumentReference, Transaction as FsTransaction, deleteField,
+  DocumentReference, Transaction as FsTransaction, deleteField, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { CategoryDef, Transaction, TransactionPatch, AppliedValueEffect } from '../../types';
@@ -127,6 +127,23 @@ function buildPayload(
   return payload;
 }
 
+function markInvestmentValueCommit(uid: string, tx: FsTransaction) {
+  tx.set(doc(db, 'users', uid, 'meta', 'investmentValueCommit'), { at: serverTimestamp() });
+}
+
+export async function advanceInvestmentTemplate(
+  uid: string, id: string, expectedDate: string, nextDate: string, seriesId: string,
+): Promise<void> {
+  const ref = txDoc(uid, id);
+  await runTransaction(db, async tx => {
+    const current = (await tx.get(ref)).data();
+    if (current?.type !== 'investment' || !current.recurring
+      || current.date !== expectedDate || (current.seriesId ?? id) !== seriesId) return;
+    markInvestmentValueCommit(uid, tx);
+    tx.update(ref, { date: nextDate, seriesId });
+  });
+}
+
 async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
   const todayISO = romeTodayISO();
   await runTransaction(db, async (trx: FsTransaction) => {
@@ -139,6 +156,7 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
       (settingsSnap.data()?.categories as CategoryDef[] | undefined) ?? [];
 
     const plans: { op: SyncOp; plan: ValuePlan }[] = [];
+    let needsInvestmentCommit = false;
     for (const op of ops) {
       let exists = false;
       let priorType: string | undefined;
@@ -159,6 +177,7 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
           if (d.seriesId !== op.unlinkSeries) continue;
           const {seriesId: _sid, recurring: _rule, seriesMeta: _meta, ...fresh} = d;
           op.data = fresh as TxData;
+          needsInvestmentCommit ||= d.valueEffect != null;
           plans.push({op,plan:{revert:null,request:null,stamp:'none',pending:false}});
           continue;
         }
@@ -168,6 +187,8 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
           assertOrdinaryMutation(op.ref.id, d as TxData);
           await assertRefundSourceMutation(db, uid, { ...d, id: op.ref.id } as Transaction, op.data, trx);
         }
+        needsInvestmentCommit ||= d.valueEffect != null
+          || (d.type === 'investment' && !!d.recurring && !!op.data && op.data.date !== d.date);
         priorType = d.type as string | undefined;
         priorEffect = (d.valueEffect as AppliedValueEffect | undefined) ?? null;
         priorPending = d.valuePending === true;
@@ -197,6 +218,7 @@ async function runSyncTransaction(uid: string, ops: SyncOp[]): Promise<void> {
     const result = applyValueChanges(values.categories, changes, todayISO);
 
     // ── Writes ───────────────────────────────────────────────────────────────
+    if (needsInvestmentCommit || changes.length) markInvestmentValueCommit(uid, trx);
     const now = Date.now();
     plans.forEach(({ op, plan }, i) => {
       if (op.data === null) { trx.delete(op.ref); return; }
@@ -430,6 +452,7 @@ export async function patchTransactionsSynced(
       const values = await readInvestmentValues(db, uid, trx, categories, changes.map(change => change.category));
       const result = applyValueChanges(values.categories, changes, todayISO);
 
+      if (changes.length) markInvestmentValueCommit(uid, trx);
       const now = Date.now();
       rows.forEach((r, i) => {
         const reqIdx = requestIndex[i];
@@ -493,6 +516,7 @@ export async function reconcilePendingInvestments(uid: string, candidateIds: str
 
       const values = await readInvestmentValues(db, uid, trx, categories, due.map(d => d.request.category));
       const result = applyValueChanges(values.categories, due.map(d => d.request), todayISO);
+      markInvestmentValueCommit(uid, trx);
       const now = Date.now();
       due.forEach((d, idx) => {
         trx.update(d.ref, {

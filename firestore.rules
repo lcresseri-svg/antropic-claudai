@@ -186,6 +186,25 @@ service cloud.firestore {
       function linkedInvestment(d) {
         return ('investmentPositionId' in d) || (d.get('type','') == 'investment' && exists(/databases/$(database)/documents/users/$(userId)/investmentPositions/$(d.get('category','__none__'))));
       }
+      function investmentCommitIsCurrent() {
+        // A pre-upgrade client can omit its settings write when an effect
+        // clamps to zero. Require a marker in this same atomic commit.
+        return getAfter(/databases/$(database)/documents/users/$(userId)/meta/investmentValueCommit).data.at == request.time;
+      }
+
+      function hasInvestmentEffect(d) { return d.get('valueEffect', null) != null; }
+
+      function advancesInvestmentTemplate(before, after) {
+        return before.get('type', '') == 'investment' && before.get('recurring', null) is map
+          && before.get('date', '') != after.get('date', '');
+      }
+
+      match /meta/investmentValueCommit {
+        allow create, update: if owner(userId)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+      }
+
       match /transactions/{txId} {
         allow read: if owner(userId);
         // Automatic settlements are managed only by the Admin SDK. Protect
@@ -193,16 +212,20 @@ service cloud.firestore {
         // metadata on legacy documents and attempts to strip it on update.
         allow delete: if owner(userId)
           && !txId.matches('^__cc__.*')
-          && !('creditCardSettlement' in resource.data) && !linkedInvestment(resource.data);
+          && !('creditCardSettlement' in resource.data) && !linkedInvestment(resource.data)
+          && (!hasInvestmentEffect(resource.data) || investmentCommitIsCurrent());
         // Create & update must keep the document well-formed (types, enums,
         // ranges, lengths). amount > 0 is preserved from the previous ruleset.
         allow create: if owner(userId) && validTxn(request.resource.data)
           && !txId.matches('^__cc__.*')
-          && !('creditCardSettlement' in request.resource.data) && !linkedInvestment(request.resource.data);
+          && !('creditCardSettlement' in request.resource.data) && !linkedInvestment(request.resource.data)
+          && (!hasInvestmentEffect(request.resource.data) || investmentCommitIsCurrent());
         allow update: if owner(userId) && validTxn(request.resource.data)
           && !txId.matches('^__cc__.*')
           && !('creditCardSettlement' in resource.data) && !linkedInvestment(resource.data)
-          && !('creditCardSettlement' in request.resource.data) && !linkedInvestment(request.resource.data);
+          && !('creditCardSettlement' in request.resource.data) && !linkedInvestment(request.resource.data)
+          && ((!hasInvestmentEffect(resource.data) && !hasInvestmentEffect(request.resource.data)
+            && !advancesInvestmentTemplate(resource.data, request.resource.data)) || investmentCommitIsCurrent());
       }
 
       // ── meta/* — one rule per KNOWN document, with light non-breaking
@@ -293,7 +316,7 @@ service cloud.firestore {
       // backward compatibility; shrink over time as docs get specific rules.
       match /meta/{doc} {
         allow read, write: if owner(userId)
-          && !(doc in ['settings', 'budget', 'push', 'onboarding', 'activity', 'aiCoach', 'investmentAutomation']);
+          && !(doc in ['settings', 'budget', 'push', 'onboarding', 'activity', 'aiCoach', 'investmentAutomation', 'investmentValueCommit']);
       }
 
       // Monthly budget snapshots (doc id = YYYY-MM). Owner-only; light non-breaking

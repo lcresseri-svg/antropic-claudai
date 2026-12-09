@@ -22,7 +22,7 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 const A = 'userA';
@@ -219,17 +219,32 @@ describe('transaction validation', () => {
     await assertFails(setDoc(doc(db, `users/${A}/transactions/b6`), validTxn({ recurring: { freq: 'fortnightly' } })));
     await assertFails(setDoc(doc(db, `users/${A}/transactions/b7`), validTxn({ shared: 999 })));
   });
-  it('accepts valueDelta/valueEffect (controvalore sync), rejects malformed', async () => {
+  it('accepts a valid investment effect only with a fresh marker in the same commit', async () => {
     const db = dbOf(A);
-    await assertSucceeds(setDoc(doc(db, `users/${A}/transactions/v1`),
-      validTxn({ type: 'investment', direction: 'out', valueDelta: -500,
-        valueEffect: { category: 'etf', delta: -500, appliedAt: Date.now() } })));
-    await assertFails(setDoc(doc(db, `users/${A}/transactions/v2`),
-      validTxn({ valueDelta: 'tanto' })));
-    await assertFails(setDoc(doc(db, `users/${A}/transactions/v3`),
-      validTxn({ valueEffect: { category: 'etf', delta: 'boh', appliedAt: 1 } })));
-    await assertFails(setDoc(doc(db, `users/${A}/transactions/v4`),
-      validTxn({ valueEffect: { category: 'etf', delta: 10, appliedAt: 1, extra: true } })));
+    const marker = doc(db, 'users', A, 'meta', 'investmentValueCommit');
+    const movement = doc(db, 'users', A, 'transactions', 'v1');
+    const stamped = validTxn({ type: 'investment', direction: 'out', valueDelta: -500,
+      valueEffect: { category: 'etf', delta: -500, appliedAt: Date.now() } });
+    await assertFails(setDoc(movement, stamped));
+    await assertFails(setDoc(marker, { at: Timestamp.fromMillis(0) }));
+    await assertFails(setDoc(doc(dbOf(B), marker.path), { at: serverTimestamp() }));
+    const commit = writeBatch(db);
+    commit.set(marker, { at: serverTimestamp() });
+    commit.set(movement, stamped);
+    await assertSucceeds(commit.commit());
+    await assertFails(deleteDoc(movement));
+    await assertFails(updateDoc(movement, { amount: 10 }));
+
+    for (const bad of [
+      { ...stamped, valueDelta: 'tanto' },
+      { ...stamped, valueEffect: { category: 'etf', delta: 'boh', appliedAt: 1 } },
+      { ...stamped, valueEffect: { category: 'etf', delta: 10, appliedAt: 1, extra: true } },
+    ]) {
+      const malformed = writeBatch(db);
+      malformed.set(marker, { at: serverTimestamp() });
+      malformed.set(movement, bad);
+      await assertFails(malformed.commit());
+    }
   });
 
   it('accepts statsSpreadMonths 2–120 (int) and valuePending bool, rejects malformed', async () => {

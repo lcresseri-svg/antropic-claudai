@@ -18,7 +18,7 @@ import { db } from '../../lib/firebase';
 // other movements fall through to plain batched writes.
 import {
   createTransactionsSynced, replaceTransactionSynced, replaceSeriesSynced, replaceGroupSynced,
-  deleteTransactionsSynced, patchTransactionsSynced, type SeriesChange,
+  deleteTransactionsSynced, patchTransactionsSynced, advanceInvestmentTemplate, type SeriesChange,
 } from '../../features/investments/investmentValueSync';
 
 export function useTransactions(user: User | null, accounts: AccountDef[] = [], includeInvestments = true, categories: CategoryDef[] = [], enableInvestments = true) {
@@ -161,17 +161,25 @@ export function useTransactions(user: User | null, accounts: AccountDef[] = [], 
     const log = (tag: string) => (e: unknown) =>
       console.error(`materializeRecurring: ${tag} failed`, (e as { code?: string })?.code ?? e);
 
-    // 1) Realized instances — each independent so one bad row can't block others.
-    await Promise.allSettled(
-      creates.map(tx => createTransactionsSynced(user.uid, [withCreatedAt(tx)]).catch(log('create'))),
+    // Keep a failed occurrence due for the next catch-up. Advancing its
+    // template anyway would permanently skip it.
+    const results = await Promise.allSettled(
+      creates.map(tx => createTransactionsSynced(user.uid, [withCreatedAt(tx)])),
     );
-    // 2) Advance the templates (after the instances exist). No deletions. A
-    //    template is a pointer, not a flow: advancing it never touches values,
-    //    so the plain (offline-safe) update stays.
-    await Promise.allSettled(
-      advance.map(a =>
-        updateDoc(doc(db, 'users', user.uid, 'transactions', a.id), { date: a.date, seriesId: a.seriesId }).catch(log('advance'))),
-    );
+    const failed = new Set(results.flatMap((result, index) => {
+      if (result.status === 'fulfilled') return [];
+      log('create')(result.reason);
+      return [creates[index].seriesId];
+    }));
+
+    const templates = new Map(rawTransactions.filter(tx => tx.recurring).map(tx => [tx.id, tx]));
+    await Promise.allSettled(advance.filter(a => !failed.has(a.seriesId)).map(a => {
+      const template = templates.get(a.id);
+      if (template?.type === 'investment') {
+        return advanceInvestmentTemplate(user.uid, a.id, template.date, a.date, a.seriesId).catch(log('advance'));
+      }
+      return updateDoc(doc(db, 'users', user.uid, 'transactions', a.id), { date: a.date, seriesId: a.seriesId }).catch(log('advance'));
+    }));
   }, [user,rawTransactions]);
 
   const updateTransactions = useCallback(async (ids: string[], patch: TransactionPatch) => {
