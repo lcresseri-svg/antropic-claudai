@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   initializeFirestore,
   persistentLocalCache,
+  persistentMultipleTabManager,
 } from 'firebase/firestore';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFunctions } from 'firebase/functions';
@@ -44,10 +45,9 @@ if (appCheckSiteKey) {
 
 // Persistent IndexedDB cache: serves data instantly from local cache while
 // the network refresh runs in the background.
-// Single-tab manager avoids cross-tab locking issues that can prevent the
-// listener from establishing on the first tab open.
+// Tabs share the cache without competing for an exclusive persistence lease.
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache(),
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
 export const auth = getAuth(app);
 export const functions = getFunctions(app, 'europe-west1');

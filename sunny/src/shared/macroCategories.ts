@@ -25,11 +25,6 @@ export function assignCategoryMacro(category:CategoryDef,id:string,macros:MacroC
  return (category.kind==='expense'||category.kind==='investment')&&macros.some(m=>m.id===id&&macroKind(m)===category.kind)?{...rest,macroCategoryId:id}:rest;
 }
 
-/** First ID assignment must persist its legacy definition in the same write. */
-export function categorySettingsPayload(categories:CategoryDef[],macros:MacroCategoryDef[],definitionsStored:boolean){
- return definitionsStored?{categories}:{categories,macroCategories:macros};
-}
-
 /** Moving an assigned definition to another scope must not silently detach categories. */
 export function validateMacroScopeChange(id:string,kind:MacroCategoryKind,categories:CategoryDef[],macros:MacroCategoryDef[]):void{
  const previous=macros.find(m=>m.id===id);

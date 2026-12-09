@@ -4,7 +4,7 @@ import { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
 import { BudgetState } from '../../types';
 import { MonthlyBudget, monthKeyOf, monthlyToBudgetState, shouldShowBudgetSetupPrompt } from '../../features/budget/monthlyBudget';
-import { saveMonthlyBudget as persist, ensureMonthlyBudget, editLegacyBudget } from '../../features/budget/monthlyBudgetStore';
+import { saveMonthlyBudget as persist, readMonthlyBudget, revisionOf, editLegacyBudget } from '../../features/budget/monthlyBudgetStore';
 
 const EMPTY: BudgetState = {savingsTarget:0,categoryBudgets:{},incomeBudgets:{},investmentBudgets:{},suggestionAccepted:false};
 export function useBudget(user: User | null) {
@@ -21,16 +21,23 @@ export function useBudget(user: User | null) {
     return ()=>{clearInterval(timer);window.removeEventListener('focus',tick);document.removeEventListener('visibilitychange',tick);};
   },[]);
   useEffect(()=>{
-    let active=true, ensured=false;
+    let active = true;
+    let read = 0;
     setState({uid,history:[],loading:!!uid,error:null,fromCache:true});
     if (!uid) return;
     const unsub=onSnapshot(collection(db,'users',uid,'budgetHistory'),{includeMetadataChanges:true},snap=>{
       if(!active)return;
-      const history=snap.docs.map(d=>({...d.data(),month:d.id}) as MonthlyBudget).sort((a,b)=>b.month.localeCompare(a.month));
-      setState({uid,history,loading:false,error:null,fromCache:snap.metadata.fromCache});
-      if(!snap.metadata.fromCache&&!ensured){
-        ensured=true;
-        void ensureMonthlyBudget(db,uid).catch(e=>{if(active)setState(s=>({...s,error:String(e.message??e)}));});
+      const id = ++read;
+      const history = snap.docs.map(d => ({ ...d.data(), month: d.id }) as MonthlyBudget).sort((a,b) => b.month.localeCompare(a.month));
+      const fromCache = snap.metadata.fromCache || snap.metadata.hasPendingWrites;
+      const needsPreview = !fromCache && !history.some(plan => plan.month === currentMonth);
+      setState({ uid, history, loading: needsPreview, error: null, fromCache });
+      if (needsPreview) {
+        void readMonthlyBudget(db, uid, currentMonth).then(plan => {
+          if (active && id === read) setState({ uid, history: [plan, ...history], loading: false, error: null, fromCache: false });
+        }).catch(e => {
+          if (active && id === read) setState(s => ({ ...s, loading: false, fromCache: true, error: String(e.message ?? e) }));
+        });
       }
     },e=>{if(active)setState(s=>({...s,loading:false,error:e.message}));});
     return ()=>{active=false;unsub();};
@@ -43,7 +50,12 @@ export function useBudget(user: User | null) {
     void promise.catch(e=>setState(s=>s.uid===uid?{...s,error:String(e.message??e)}:s));
   },[uid]);
   const change=(month:string,edit:(b:BudgetState)=>BudgetState,action:'edit'|'copy'|'confirm'='edit')=>{
-    if(uid)report(editLegacyBudget(db,uid,month,edit,new Date(),action));
+    if (!uid) return;
+    if (state.uid !== uid || state.loading || state.fromCache) {
+      setState(s => ({ ...s, error: 'Attendi la sincronizzazione del piano con il server.' }));
+      return;
+    }
+    report(editLegacyBudget(db, uid, month, edit, new Date(), action, revisionOf(history.find(plan => plan.month === month))));
   };
   const setAmount=(month:string,field:'categoryBudgets'|'incomeBudgets'|'investmentBudgets',id:string,n:number)=>change(month,b=>{
     const map={...b[field]};if(n>0)map[id]=Math.round(n);else delete map[id];return {...b,[field]:map};

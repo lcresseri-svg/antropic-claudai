@@ -21,7 +21,9 @@ import { FeedbackSheet } from '../feedback/FeedbackSheet';
 import { ExpenseShortcutSection } from './ExpenseShortcutSection';
 import { ArchivedCategories } from './ArchivedCategories';
 import {assignCategoryMacro,macroKind,resolveMacroId,validateMacroName,validateMacroScopeChange} from '../../shared/macroCategories';
-import { removeCategoryDef, removeAccountDef, visibleDefs } from './softDelete';
+import { isCategoryUsed, isAccountUsed, visibleDefs } from './softDelete';
+import { definitionChange } from '../../shared/providers/settingsSession';
+import { useCashReserveDraft } from './useCashReserveDraft';
 import { buildExportPayload, downloadJson, downloadCsv, BudgetExportInput } from './dataExport';
 import { isForecastV4EnabledForUser } from '../forecast/forecastFeatureGate';
 import { formatCurrency } from '../../utils';
@@ -40,7 +42,7 @@ interface Props {
   onDeleteAccount: () => Promise<void>;
 }
 
-const newId = () => `x_${Date.now().toString(36)}`;
+const newId = () => 'x_' + crypto.randomUUID();
 type Sub = SettingsSection;
 
 type DragState = {
@@ -48,6 +50,7 @@ type DragState = {
   fromIdx: number;
   overIdx: number;
   startY: number;
+  revision: number;
 };
 
 function reorder<T>(arr: T[], from: number, to: number): T[] {
@@ -65,9 +68,9 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
   const isAdmin = isAdminUser(user);
   const headerContext=useSettingsHeader();
   const location = useLocation();
-  const { macroCategories, saveMacroCategories, settingsLoaded, categories, accounts, visibleCategories, visibleAccounts, theme, themePreference, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, detailedInvestments, cashReserve, saveCategories, restoreCategory, saveAccounts, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve } = useSettings();
+  const { macroCategories, settingsLoaded, settingsRevision, changeSettings, categories, accounts, visibleCategories, visibleAccounts, theme, themePreference, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, detailedInvestments, cashReserve, restoreCategory, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve } = useSettings();
   const [sub, setSub] = useState<Sub>('menu');
-  const [editing, setEditing] = useState<{ kind: 'macro' | 'category' | 'account'; draft: DefDraft; isNew: boolean; withKind?: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ kind: 'macro' | 'category' | 'account'; draft: DefDraft; isNew: boolean; revision: number; withKind?: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   /** Filtro del menu impostazioni (solo la schermata elenco). */
@@ -80,7 +83,15 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
-  const [drag, setDrag] = useState<DragState | null>(null);
+  const [dragState, setDrag] = useState<DragState | null>(null);
+  const drag = dragState?.revision === settingsRevision ? dragState : null;
+  const [reorderError, setReorderError] = useState('');
+  useEffect(() => {
+    if (dragState && dragState.revision !== settingsRevision) {
+      setDrag(null);
+      setReorderError('L’ordine è cambiato. Riprova dopo la sincronizzazione.');
+    }
+  }, [dragState, settingsRevision]);
 
   // When switching settings sub-screen, jump back to the top so the header (with
   // the back arrow) is always in view — otherwise, returning from a long
@@ -136,8 +147,8 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
   };
 
   // Keep a ref for stable event handlers that always see latest state
-  const ref = useRef({ drag, accounts, categories, saveAccounts, saveCategories });
-  ref.current = { drag, accounts, categories, saveAccounts, saveCategories };
+  const ref = useRef({ drag, accounts, categories, changeSettings });
+  ref.current = { drag, accounts, categories, changeSettings };
 
   useEffect(() => {
     if (!drag) return;
@@ -153,53 +164,55 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
       setDrag(prev => prev && newOver !== prev.overIdx ? { ...prev, overIdx: newOver } : prev);
     };
     const onEnd = () => {
-      const { drag: d, accounts: accs, categories: cats, saveAccounts: sA, saveCategories: sC } = ref.current;
-      if (!d) { setDrag(null); return; }
-      if (d.fromIdx !== d.overIdx) {
-        // Reorder only the VISIBLE items, then re-append the archived ones so they
-        // survive. saveAccounts/saveCategories always persist the FULL array.
-        if (d.list === 'accounts') {
-          const visible = reorder(visibleDefs(accs), d.fromIdx, d.overIdx);
-          sA([...visible, ...accs.filter(a => a.archived)]);
-        } else {
-          const kind = d.list as TransactionType;
-          const visible = visibleDefs(cats);
-          const newKind = reorder(visible.filter(c => c.kind === kind), d.fromIdx, d.overIdx);
-          let ki = 0;
-          const newVisible = visible.map(c => c.kind === kind ? newKind[ki++] : c);
-          sC([...newVisible, ...cats.filter(c => c.archived)]);
+      const { drag: d, accounts: accs, categories: cats, changeSettings: commit } = ref.current;
+      if (d && d.fromIdx !== d.overIdx) {
+        const archived = (d.list === 'accounts' ? accs : cats).filter(def => def.archived);
+        const field = d.list === 'accounts' ? 'accounts' : 'categories';
+        let visible: (AccountDef | CategoryDef)[];
+        if (d.list === 'accounts') visible = reorder(visibleDefs(accs), d.fromIdx, d.overIdx);
+        else {
+          const all = visibleDefs(cats);
+          const kind = reorder(all.filter(c => c.kind === d.list), d.fromIdx, d.overIdx);
+          let index = 0;
+          visible = all.map(c => c.kind === d.list ? kind[index++] : c);
+        }
+        if (visible.every(Boolean)) {
+          void commit([{ action: 'order', field, ids: [...visible, ...archived].map(def => def.id) }], d.revision)
+            .catch(error => setReorderError(error.message));
         }
       }
       setDrag(null);
     };
+    const cancel = () => setDrag(null);
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onEnd);
-    document.addEventListener('pointercancel', onEnd);
+    document.addEventListener('pointercancel', cancel);
     return () => {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onEnd);
-      document.removeEventListener('pointercancel', onEnd);
+      document.removeEventListener('pointercancel', cancel);
     };
   }, [!!drag]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openCategory = (c?: CategoryDef, forKind?: TransactionType) => setEditing({
-    kind: 'category', isNew: !c,
+    kind: 'category', isNew: !c, revision: settingsRevision,
     withKind: !forKind,
     draft: c ? { ...c,macroCategoryId:resolveMacroId(c,macroCategories) } : { id: newId(), label: '', icon: '•', color: '#8A9270', kind: forKind ?? 'expense' },
   });
   const openAccount = (a?: AccountDef) => setEditing({
-    kind: 'account', isNew: !a,
+    kind: 'account', isNew: !a, revision: settingsRevision,
     draft: a ? { ...a } : { id: newId(), label: '', icon: '🏦', color: '#6FA8DC' },
   });
 
-  const openMacro=(m?:MacroCategoryDef)=>setEditing({kind:'macro',isNew:!m,draft:m?{...m,kind:macroKind(m)}:{id:newId(),label:'',icon:'🏷️',color:'#8A9270',kind:'expense'}});
+  const openMacro=(m?:MacroCategoryDef)=>setEditing({kind:'macro',isNew:!m,revision:settingsRevision,draft:m?{...m,kind:macroKind(m)}:{id:newId(),label:'',icon:'🏷️',color:'#8A9270',kind:'expense'}});
   const save = async (d: DefDraft) => {
     if (!editing) return;
     if(editing.kind==='macro'){
       const kind=d.kind==='investment'?'investment':'expense';
       validateMacroScopeChange(d.id,kind,categories,macroCategories);
       const def:MacroCategoryDef={id:d.id,label:validateMacroName(d.label,d.id,macroCategories,kind),icon:d.icon,color:d.color,kind};
-      await saveMacroCategories(editing.isNew?[...macroCategories,def]:macroCategories.map(m=>m.id===d.id?def:m));
+      const previous = macroCategories.find(m => m.id === d.id);
+      await changeSettings([definitionChange('macroCategories', def, previous)], editing.revision);
     } else if (editing.kind === 'category') {
       const kind = d.kind ?? 'expense';
       // Start from the EXISTING definition so fields the sheet doesn't edit
@@ -220,7 +233,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
         delete def.currentValue; delete def.lastValueUpdate;
         if (kind === 'expense' && d.financedAmount !== undefined) def.financedAmount = d.financedAmount;
       }
-      await saveCategories(editing.isNew ? [...categories, def] : categories.map(c => c.id === d.id ? def : c),{persistFirst:true});
+      await changeSettings([definitionChange('categories', def, prev)], editing.revision);
     } else {
       const prev = accounts.find(a => a.id === d.id);
       const def: AccountDef = { ...(prev ?? {}), id: d.id, label: d.label, icon: d.icon, color: d.color };
@@ -231,23 +244,23 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
       else delete def.excludeFromNetWorth;
       const policies=updateCreditCardPolicies(def,d,accounts,new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),transactions);
       if(policies)def.creditCardPolicies=policies;
-      await saveAccounts(editing.isNew ? [...accounts, def] : accounts.map(a => a.id === d.id ? def : a),{persistFirst:true});
+      await changeSettings([definitionChange('accounts', def, prev)], editing.revision);
     }
     setEditing(null);
   };
 
-  // Soft-delete: a definition still referenced in the history is archived (kept
-  // in the full array so getCat/getAcc resolve it), otherwise hard-removed.
-  // Silent — no toast/banner. (removeCategoryDef/removeAccountDef return the full
-  // array; saveCategories/saveAccounts always persist the full array.)
   const remove = async (id: string) => {
     if (!editing) return;
-    if(editing.kind==='macro') await saveMacroCategories(macroCategories.filter(m=>m.id!==id));
-    else if (editing.kind === 'category') await saveCategories(removeCategoryDef(categories, id, transactions));
-    else {
-      const account=accounts.find(a=>a.id===id);
-      if(account)assertAccountCanBeRemoved(account,accounts,new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),transactions);
-      await saveAccounts(removeAccountDef(accounts, id, transactions),{persistFirst:true});
+    if (editing.kind === 'macro') {
+      await changeSettings([{ action: 'remove', field: 'macroCategories', id }], editing.revision);
+    } else if (editing.kind === 'category') {
+      await changeSettings([{ action: isCategoryUsed(transactions, id) ? 'archive' : 'remove', field: 'categories', id }], editing.revision);
+    } else {
+      const account = accounts.find(a => a.id === id);
+      if (account) assertAccountCanBeRemoved(account, accounts, new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(new Date()), transactions);
+      await changeSettings([{ action: isAccountUsed(transactions, id) ? 'archive' : 'remove', field: 'accounts', id }], editing.revision);
     }
     setEditing(null);
   };
@@ -280,8 +293,10 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
       : catsByKind(drag.list as TransactionType)[drag.fromIdx]?.id)
     : null;
 
-  const startDrag = (list: 'accounts' | TransactionType, idx: number, startY: number) =>
-    setDrag({ list, fromIdx: idx, overIdx: idx, startY });
+  const startDrag = (list: 'accounts' | TransactionType, idx: number, startY: number) => {
+    setReorderError('');
+    setDrag({ list, fromIdx: idx, overIdx: idx, startY, revision: settingsRevision });
+  };
 
   // Reusable settings rows/blocks. The granular sub-screens compose
   // these individually; the legacy combined "Generali" page renders them all.
@@ -790,6 +805,7 @@ export function SettingsScreen({ user, transactions, budgetExport, onImport, onL
       )}
 
       {sub==='emoji'&&isAdmin&&<><ManageHeader title="Catalogo emoji" editMode={false} onBack={exitToGestione} onToggleEdit={()=>{}} hideEdit/><EmojiCatalogManager/></>}
+      {reorderError && (sub === 'accounts' || sub === 'categories') && <p role="alert" className="text-sm text-secondary">{reorderError}</p>}
       {sub === 'macros' && !settingsLoaded && <p role="status" className="text-sm text-secondary">Caricamento macrocategorie…</p>}
       {sub === 'macros' && settingsLoaded && <>
         <ManageHeader title="Macrocategorie" editMode={false} onBack={exitToGestione} onToggleEdit={()=>{}} hideEdit/>
@@ -1190,11 +1206,6 @@ function GripIcon() {
   );
 }
 
-/** Quanto aspettare prima di scrivere su Firestore mentre si digita: senza,
- *  "1500" diventerebbe quattro scritture. Stesso valore della schermata
- *  Liquidità disponibile, che modifica lo stesso campo. */
-const RESERVE_SAVE_DEBOUNCE_MS = 600;
-
 /** Importi proposti: coprono i casi tipici senza costringere a digitare. */
 const RESERVE_PRESETS = [0, 500, 1000, 2000];
 
@@ -1206,15 +1217,7 @@ const RESERVE_PRESETS = [0, 500, 1000, 2000];
  * campo quando cambia da fuori (primo snapshot, altro dispositivo).
  */
 function CashReserveEditor({ value, onSave }: { value: number; onSave: (v: number) => void }) {
-  const [draft, setDraft] = useState(value);
-
-  useEffect(() => { setDraft(value); }, [value]);
-
-  useEffect(() => {
-    if (draft === value) return;
-    const t = setTimeout(() => onSave(draft), RESERVE_SAVE_DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [draft, value, onSave]);
+  const [draft, setDraft] = useCashReserveDraft(value, onSave);
 
   return (
     <>

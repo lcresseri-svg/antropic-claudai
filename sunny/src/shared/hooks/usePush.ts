@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { User } from 'firebase/auth';
+import { useSettings } from '../providers/settings';
 import { db } from '../../lib/firebase';
 import {
   pushSupported, enablePush, disablePush, hasLocalToken, listenForeground,
@@ -22,7 +23,9 @@ const DEFAULT_PREFS: ReminderPrefs = { logExpenses: true, recurring: true, month
 export function usePush(user: User | null) {
   const [supported, setSupported] = useState(false);
   const [enabled, setEnabled] = useState(false);
-  const [reminders, setReminders] = useState<ReminderPrefs>(DEFAULT_PREFS);
+  const { reminders: settingsReminders, saveReminder } = useSettings();
+  const [legacy, setLegacy] = useState<{ uid: string; prefs: Partial<ReminderPrefs> }>();
+  const reminders = { ...DEFAULT_PREFS, ...(legacy?.uid === user?.uid ? legacy?.prefs : {}), ...settingsReminders };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,10 +43,12 @@ export function usePush(user: User | null) {
   // Reminder preferences live in Firestore so they apply server-side.
   useEffect(() => {
     if (!user) return;
-    return onSnapshot(doc(db, 'users', user.uid, 'meta', 'push'), snap => {
-      const d = snap.data();
-      if (d?.reminders) setReminders({ ...DEFAULT_PREFS, ...(d.reminders as Partial<ReminderPrefs>) });
-    });
+    let active = true;
+    const stop = onSnapshot(doc(db, 'users', user.uid, 'meta', 'push'), { includeMetadataChanges: true }, snap => {
+      if (!active || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      setLegacy({ uid: user.uid, prefs: snap.data()?.reminders as Partial<ReminderPrefs> ?? {} });
+    }, () => { if (active) setError('Preferenze delle notifiche non disponibili.'); });
+    return () => { active = false; stop(); };
   // uid, not user object — avoids listener recreation on every token refresh.
   }, [user?.uid]);
 
@@ -71,12 +76,14 @@ export function usePush(user: User | null) {
     setBusy(false);
   }, [user]);
 
-  const setReminder = useCallback((key: keyof ReminderPrefs, val: boolean) => {
-    if (!user) return;
-    const next = { ...reminders, [key]: val };
-    setReminders(next);
-    setDoc(doc(db, 'users', user.uid, 'meta', 'push'), { reminders: next }, { merge: true });
-  }, [user, reminders]);
+  const setReminder = (key: keyof ReminderPrefs, value: boolean) => {
+    if (!user || legacy?.uid !== user.uid) {
+      setError('Attendi il caricamento delle preferenze delle notifiche.');
+      return;
+    }
+    setError(null);
+    saveReminder(key, value);
+  };
 
   const test = useCallback(async (): Promise<{ ok: boolean; reason?: string; tokens?: number }> => {
     if (!user) return { ok: false, reason: 'error' };

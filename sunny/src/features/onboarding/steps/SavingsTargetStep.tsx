@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useUiVersion } from '../../../shared/providers/UiVersionProvider';
-import { doc, setDoc } from 'firebase/firestore';
+import { editLegacyBudget } from '../../budget/monthlyBudgetStore';
+import { monthKeyOf } from '../../budget/monthlyBudget';
 import { db } from '../../../lib/firebase';
 
 interface Props {
@@ -27,11 +28,8 @@ export function SavingsTargetStep({ uid, onNext, onBusyChange }: Props) {
     if (saving) return;
     if (effectiveTarget !== null && effectiveTarget > 0) {
       setSaving(true);onBusyChange?.(true);setError('');
-      try { await setDoc(
-        doc(db, 'users', uid, 'meta', 'budget'),
-        { savingsTarget: effectiveTarget },
-        { merge: true },
-      );
+      try {
+        await editLegacyBudget(db, uid, monthKeyOf(new Date()), budget => ({ ...budget, savingsTarget: effectiveTarget }));
       } catch { setError("Salvataggio non riuscito. Riprova: l’importo è ancora qui."); return; }
       finally { setSaving(false);onBusyChange?.(false); }
     }

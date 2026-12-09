@@ -18,8 +18,7 @@ export const isAccountUsed = (transactions: Transaction[], id: string): boolean 
   transactions.some(t => t.account === id || t.toAccount === id);
 
 /**
- * Remove a category. Returns the FULL definitions array (the source of truth that
- * saveCategories must persist): archived in place if referenced, filtered out otherwise.
+ * Remove a category from a local collection: archive if referenced, otherwise drop the entry.
  */
 export function removeCategoryDef(
   categories: CategoryDef[], id: string, transactions: Transaction[],

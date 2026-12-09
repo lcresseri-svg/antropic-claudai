@@ -20,14 +20,14 @@ const ACCOUNT_TYPES: { value: string; label: string; icon: string; color: string
 export function AccountStep({ onNext, existingAccountId, onDefer }: Props) {
   const ui3 = useUiVersion() === '3.0';
   const [error, setError] = useState('');
-  const { accounts, saveAccounts } = useSettings();
+  const { accounts, changeSettings } = useSettings();
   const [createdId,setCreatedId]=useState<string|null>(null);
   const [name, setName] = useState('Conto principale');
   const [type, setType] = useState('checking');
   const [balance, setBalance] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if(createdId){onNext(createdId);return;}
     const trimmed = name.trim();
     if (!trimmed || saving) return;
@@ -38,7 +38,7 @@ export function AccountStep({ onNext, existingAccountId, onDefer }: Props) {
     catch (err) { setError((err as Error).message); setSaving(false); return; }
     setError('');
     const typeInfo = ACCOUNT_TYPES.find(t => t.value === type)!;
-    const id = `onb_${Date.now()}`;
+    const id = 'onb_' + crypto.randomUUID();
     const newAcc: AccountDef = {
       id,
       label: trimmed,
@@ -48,8 +48,14 @@ export function AccountStep({ onNext, existingAccountId, onDefer }: Props) {
       ...openingBalance,
     };
 
-    saveAccounts([...accounts, newAcc]);
-    setCreatedId(id);setSaving(false);onNext(id);
+    const { id: accountId, ...values } = newAcc;
+    try {
+      await changeSettings([{ action: 'add', field: 'accounts', id: accountId, values }]);
+      setCreatedId(accountId);
+      onNext(accountId);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Salvataggio del conto non riuscito.');
+    } finally { setSaving(false); }
   };
 
   const reusable = createdId || (ui3 && accounts.some(a => a.id === existingAccountId && !a.archived) ? existingAccountId : undefined);

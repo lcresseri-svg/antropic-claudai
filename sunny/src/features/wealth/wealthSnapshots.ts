@@ -2,15 +2,26 @@
  * Firestore I/O for wealth snapshots — kept separate from the pure builder
  * (wealthSnapshotCore.ts) so the logic stays unit-testable without Firebase.
  */
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { WealthSnapshot, BackfillPlanEntry } from './wealthSnapshotCore';
 
 export * from './wealthSnapshotCore';
 
-/** Idempotent write of one snapshot (same day → same doc, overwritten). */
+/** A manual regeneration or reviewed backfill can update an existing snapshot. */
 export async function saveWealthSnapshot(uid: string, snapshot: WealthSnapshot): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'wealthSnapshots', snapshot.dateKey), snapshot);
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid, 'meta', 'wealthSnapshotEdit'), { at: serverTimestamp() });
+  batch.set(doc(db, 'users', uid, 'wealthSnapshots', snapshot.dateKey), snapshot);
+  await batch.commit();
+}
+
+/** Opening Sunny can create the day's snapshot once, across all devices. */
+export async function captureWealthSnapshotIfMissing(uid: string, snapshot: WealthSnapshot): Promise<void> {
+  const ref = doc(db, 'users', uid, 'wealthSnapshots', snapshot.dateKey);
+  await runTransaction(db, async tx => {
+    if (!(await tx.get(ref)).exists()) tx.set(ref, snapshot);
+  });
 }
 
 /** True when a snapshot already exists for the given day. */

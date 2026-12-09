@@ -1,16 +1,15 @@
 import {useInvestmentAutomation,InvestmentAutomation} from '../../features/investments/useInvestmentAutomation';
-import {categorySettingsPayload,legacyMacroDefinitions} from '../../shared/macroCategories';
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { legacyMacroDefinitions } from '../macroCategories';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef, ReactNode } from 'react';
+import { httpsCallable } from 'firebase/functions';
 import { User } from 'firebase/auth';
-import { db } from '../../lib/firebase';
+import { auth, db, functions } from '../../lib/firebase';
 import { MacroCategoryDef, CategoryDef, AccountDef, ApplePayCardMapping } from '../../types';
-import {
-  DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, FALLBACK_CATEGORY, FALLBACK_ACCOUNT,
-  SYSTEM_CATEGORIES,
-} from '../../defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_ACCOUNTS, FALLBACK_CATEGORY, FALLBACK_ACCOUNT, SYSTEM_CATEGORIES } from '../../defaults';
 import { canUseDetailedInvestments } from '../featureFlags';
-import { restoreArchivedCategory } from '../../features/settings/categoryRestore';
+import { applyInvestmentValues, saveManualInvestmentValue, useLegacyInvestmentValues, type ValueEditRevision } from '../../features/investments/legacyInvestmentValues';
+import { settingsError, watchSettings, type SettingsSession } from './settingsSession';
+import type { SettingsChange } from '../../../../functions/src/domain/settingsChanges';
 
 type Theme = 'dark' | 'light';
 export type ThemePreference = Theme | 'system';
@@ -19,35 +18,37 @@ export type InsightDepth = 'minimal' | 'medium' | 'advanced';
 interface SettingsValue {
   investmentAutomation?: InvestmentAutomation;
   macroCategories: MacroCategoryDef[];
-  saveMacroCategories: (macros: MacroCategoryDef[]) => Promise<void>;
-  categories: CategoryDef[];           // full source of truth (incl. archived) — editing + getCat
-  accounts: AccountDef[];              // full source of truth (incl. archived) — editing + getAcc
+  categories: CategoryDef[];
+  accounts: AccountDef[];
   applePayCardMappings: ApplePayCardMapping[];
-  visibleCategories: CategoryDef[];    // non-archived — pickers / enumerations / planning
-  visibleAccounts: AccountDef[];       // non-archived — pickers / enumerations / planning
+  visibleCategories: CategoryDef[];
+  visibleAccounts: AccountDef[];
+  reminders?: Record<string, boolean>;
+  saveReminder: (key: string, value: boolean) => void;
   theme: Theme;
   themePreference: ThemePreference;
-  includeInvestments: boolean; // count invested capital in net worth
-  enableInvestments: boolean;  // show/hide entire investments feature
-  // NB: the legacy Firestore field `countInvestmentsInExpenses` is intentionally
-  // IGNORED (never read, never deleted): the cash flow always follows the real
-  // movements now (see shared/financialFlow.ts).
-  enableBudget: boolean;       // show/hide the budget feature
+  includeInvestments: boolean;
+  enableInvestments: boolean;
+  enableBudget: boolean;
   insightDepth: InsightDepth;
   aiEnabled: boolean;
   aiCoachWidgetEnabled: boolean;
-  /** Deposito di sicurezza (€) sottratto dalla liquidità libera. 0 = non impostato. */
   cashReserve: number;
-  /** Ordine scelto per i blocchi della home (solo telefono). Vuoto = default. */
   homeOrder: string[];
-  detailedInvestments: boolean; // per-user gated: fund-type classification + TFR
-  settingsLoaded: boolean;      // true after first Firestore snapshot resolves
+  detailedInvestments: boolean;
+  settingsLoaded: boolean;
+  investmentValuesReady: boolean;
+  legacySettings: boolean;
+  settingsStatus: SettingsSession['status'];
+  settingsRevision: number;
+  settingsMessage?: string;
+  retrySettings: () => void;
+  dismissSettingsMessage: () => void;
+  changeSettings: (changes: SettingsChange[], expectedRevision?: number) => Promise<void>;
   getCat: (id: string) => CategoryDef;
   getAcc: (id: string) => AccountDef;
-  saveCategories: (c: CategoryDef[], options?: { persistFirst?: boolean }) => Promise<void>;
   restoreCategory: (id: string) => Promise<void>;
-  saveAccounts: (a: AccountDef[], options?: {persistFirst?:boolean}) => Promise<void>;
-  saveApplePayCardMapping: (mapping: ApplePayCardMapping) => void;
+  saveApplePayCardMapping: (mapping: ApplePayCardMapping, onlyIfMissing?: boolean) => void;
   removeApplePayCardMapping: (cardKey: string) => void;
   saveTheme: (t: ThemePreference) => void;
   saveIncludeInvestments: (v: boolean) => void;
@@ -58,23 +59,17 @@ interface SettingsValue {
   saveAiCoachWidgetEnabled: (v: boolean) => void;
   saveCashReserve: (v: number) => void;
   saveHomeOrder: (order: string[]) => void;
-  /** Update an investment category's manually-entered market value (+ timestamp). */
-  saveCurrentValue: (categoryId: string, value: number) => Promise<void>;
+  investmentValueRevision: (id: string) => ValueEditRevision;
+  saveCurrentValue: (categoryId: string, value: number, expected: ValueEditRevision) => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsValue | null>(null);
-
-const MERGE = { merge: true } as const;
-
 const THEME_KEY = 'sunny-theme';
-
-/** Riserva di sicurezza pre-impostata, invariata rispetto al valore che la
- *  schermata Patrimonio V2 usava quando era solo uno stato locale. */
-/** Deposito di sicurezza: **zero finché non lo imposti**. Da quando entra nel
- *  calcolo della liquidità libera in home, un default diverso da 0 toglierebbe
- *  soldi dalla headline di chi non l'ha mai chiesto. Chi l'aveva già impostato
- *  ha il valore su `meta/settings` e non è toccato. */
-const DEFAULT_CASH_RESERVE = 0;
+const writeSettings = () => httpsCallable<Record<string, unknown>, { revision?: number }>(functions, 'manageSettings', { timeout: 12000 });
+const emptyData: Record<string, unknown> = {};
+const list = <T,>(value: unknown, fallback: T[]): T[] => Array.isArray(value) ? value : fallback;
+const noMappings: ApplePayCardMapping[] = [];
+const defaultOrder: string[] = [];
 
 // Default theme follows the OS unless the user has saved an explicit preference.
 function systemTheme(): Theme {
@@ -86,40 +81,59 @@ function systemTheme(): Theme {
 
 // Last applied theme, cached locally so the next launch can paint the saved mode
 // synchronously (before the cloud settings round-trip) — no light/dark flash.
-function initialTheme(): ThemePreference {
+function initialTheme(uid?: string): ThemePreference {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
+    const saved = uid ? localStorage.getItem(THEME_KEY + ':' + uid) : null;
     if (saved === 'light' || saved === 'dark') return saved;
   } catch { /* ignore */ }
   return 'system';
 }
 
 export function SettingsProvider({ user, children }: { user: User | null; children: ReactNode }) {
-  const investmentAutomation=useInvestmentAutomation(user,db);
-  const [macroDefinitionsStored,setMacroDefinitionsStored]=useState(false);
-  const [macroCategories,setMacroCategories]=useState<MacroCategoryDef[]>([]);
-  const [categories, setCategories] = useState<CategoryDef[]>(DEFAULT_CATEGORIES);
-  const [accounts, setAccounts] = useState<AccountDef[]>(DEFAULT_ACCOUNTS);
-  const [applePayCardMappings, setApplePayCardMappings] = useState<ApplePayCardMapping[]>([]);
-  const [themePreference, setThemePreference] = useState<ThemePreference>(initialTheme);
-  const [deviceTheme, setDeviceTheme] = useState(systemTheme);
-  const theme = themePreference === 'system' ? deviceTheme : themePreference;
-  const [includeInvestments, setIncludeInvestments] = useState(true);
-  const [enableInvestments, setEnableInvestments] = useState(true);
-  const [enableBudget, setEnableBudget] = useState(true);
-  const [insightDepth, setInsightDepth] = useState<InsightDepth>('medium');
-  const [aiEnabled, setAiEnabled] = useState(false);
-  const [aiCoachWidgetEnabled, setAiCoachWidgetEnabled] = useState(false);
-  const [cashReserve, setCashReserve] = useState(DEFAULT_CASH_RESERVE);
-  const [homeOrder, setHomeOrder] = useState<string[]>([]);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  // Isolate live refs, in-flight operations, and rendered data on identity changes.
+  return <SettingsForUser key={user?.uid ?? ''} user={user}>{children}</SettingsForUser>;
+}
 
-  // Apply theme class to <html> immediately when state changes, and cache it so
-  // the boot script (index.html) can restore the saved mode on the next launch.
+function SettingsForUser({ user, children }: { user: User | null; children: ReactNode }) {
+  const uid = user?.uid;
+  const investmentAutomation = useInvestmentAutomation(user, db);
+  const legacyValues = useLegacyInvestmentValues(db, uid);
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<SettingsSession>({ status: uid ? 'loading' : 'unauthenticated' });
+  const [writeError, setWriteError] = useState<string>();
+  const live = useRef<{ token: symbol; state: SettingsSession }>();
+  const [cachedTheme] = useState(() => initialTheme(uid));
+  const lastConfirmed = useRef<Pick<SettingsSession, 'data' | 'revision'>>({});
+  const [deviceTheme, setDeviceTheme] = useState(systemTheme);
+  const data = state.data ?? emptyData;
+  const settingsRevision = state.revision ?? 0;
+  const categories = list(data.categories, DEFAULT_CATEGORIES);
+  const accounts = list(data.accounts, DEFAULT_ACCOUNTS);
+  const macroCategories = useMemo(() => list<MacroCategoryDef>(data.macroCategories, legacyMacroDefinitions(categories)), [data.macroCategories, categories]);
+  const applePayCardMappings = useMemo(() => list(data.applePayCardMappings, noMappings).filter(m =>
+    m && typeof m.cardKey === 'string' && typeof m.cardLabel === 'string' && typeof m.accountId === 'string'),
+  [data.applePayCardMappings]);
+  const cloudTheme = data.theme === 'light' || data.theme === 'dark' ? data.theme : 'system';
+  const themePreference = state.data ? cloudTheme : cachedTheme;
+  const theme = themePreference === 'system' ? deviceTheme : themePreference;
+  const includeInvestments = data.includeInvestments !== false;
+  const enableInvestments = data.enableInvestments !== false;
+  const enableBudget = data.enableBudget !== false;
+  const insightDepth = data.insightDepth === 'minimal' || data.insightDepth === 'advanced' ? data.insightDepth : 'medium';
+  const aiEnabled = data.aiEnabled === true;
+  const aiCoachWidgetEnabled = data.aiCoachWidgetEnabled === true;
+  const cashReserve = typeof data.cashReserve === 'number' && Number.isFinite(data.cashReserve) && data.cashReserve >= 0 ? data.cashReserve : 0;
+  const homeOrder = useMemo(() => list(data.homeOrder, defaultOrder).filter(x => typeof x === 'string'), [data.homeOrder]);
+
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
-    try { localStorage.setItem(THEME_KEY, themePreference); } catch { /* ignore */ }
-  }, [theme, themePreference]);
+    if (state.status === 'ready') {
+      try {
+        localStorage.setItem(THEME_KEY, themePreference);
+        if (uid) localStorage.setItem(THEME_KEY + ':' + uid, themePreference);
+      } catch { /* paint cache only */ }
+    }
+  }, [theme, themePreference, state.status, uid]);
 
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -135,184 +149,93 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   }, []);
 
   useEffect(() => {
-    if (!user) {
-      setCategories(DEFAULT_CATEGORIES);
-      setMacroCategories([]);setMacroDefinitionsStored(false);
-      setAccounts(DEFAULT_ACCOUNTS);
-      setApplePayCardMappings([]);
-      setThemePreference(initialTheme());
-      setIncludeInvestments(true);
-      setEnableInvestments(true);
-      setEnableBudget(true);
-      setInsightDepth('medium');
-      setAiEnabled(false);
-      setAiCoachWidgetEnabled(false);
-      setCashReserve(DEFAULT_CASH_RESERVE);
-      setHomeOrder([]);
-      setSettingsLoaded(false);
-      return;
+    if (!uid) return;
+    setWriteError(undefined);
+    const token = Symbol();
+    live.current = { token, state: { status: 'loading' } };
+    const stop = watchSettings(db, uid,
+      () => writeSettings()({ action: 'initialize', sessionUid: uid }),
+      () => live.current?.token === token && auth.currentUser?.uid === uid,
+      next => {
+        if (next.status === 'ready') lastConfirmed.current = { data: next.data, revision: next.revision };
+        live.current = { token, state: next };
+        setState(next);
+      }, lastConfirmed.current);
+    const reconnect = () => {
+      if (live.current?.state.status === 'offline') setAttempt(n => n + 1);
+    };
+    window.addEventListener('online', reconnect);
+    return () => { live.current = undefined; stop(); window.removeEventListener('online', reconnect); };
+  }, [uid, attempt]);
+
+  const assertWritable = useCallback((revision: number) => {
+    const session = live.current;
+    if (!uid || auth.currentUser?.uid !== uid || !session) throw Error('La sessione è cambiata.');
+    if (session.state.status !== 'ready' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      throw Error('Attendi la sincronizzazione delle impostazioni con il server.');
     }
-    setSettingsLoaded(false);
-    const ref = doc(db, 'users', user.uid, 'meta', 'settings');
-    return onSnapshot(ref, snap => {
-      if (!snap.exists()) {
-        // CRITICAL: only seed defaults when the SERVER confirms the document is
-        // missing. A cold/empty local cache also reports !exists() (fromCache),
-        // and writing here would clobber a real user's settings. Also use merge
-        // so we never blow away fields we didn't include.
-        if (!snap.metadata.fromCache) {
-          setDoc(ref, { categories: DEFAULT_CATEGORIES, accounts: DEFAULT_ACCOUNTS, theme: 'system' }, MERGE);
-          setSettingsLoaded(true);
-        }
-        return;
-      }
-      const d = snap.data();
-      const loadedCategories=(d.categories as CategoryDef[]) ?? DEFAULT_CATEGORIES;
-      setCategories(loadedCategories);
-      setMacroDefinitionsStored(Array.isArray(d.macroCategories));
-      setMacroCategories(Array.isArray(d.macroCategories)?d.macroCategories as MacroCategoryDef[]:legacyMacroDefinitions(loadedCategories));
-      setAccounts((d.accounts as AccountDef[]) ?? DEFAULT_ACCOUNTS);
-      setApplePayCardMappings(
-        Array.isArray(d.applePayCardMappings)
-          ? (d.applePayCardMappings as ApplePayCardMapping[]).filter(m =>
-              !!m && typeof m.cardKey === 'string' && typeof m.cardLabel === 'string'
-              && typeof m.accountId === 'string')
-          : [],
-      );
-      setThemePreference(d.theme === 'light' || d.theme === 'dark' ? d.theme : 'system');
-      setIncludeInvestments(d.includeInvestments ?? true);
-      setEnableInvestments(d.enableInvestments ?? true);
-      setEnableBudget(d.enableBudget ?? true);
-      setInsightDepth((d.insightDepth as InsightDepth) ?? 'medium');
-      setAiEnabled(d.aiEnabled ?? false);
-      setAiCoachWidgetEnabled(d.aiCoachWidgetEnabled ?? false);
-      setCashReserve(typeof d.cashReserve === 'number' && d.cashReserve >= 0 ? d.cashReserve : DEFAULT_CASH_RESERVE);
-      setHomeOrder(Array.isArray(d.homeOrder) ? (d.homeOrder as unknown[]).filter((x): x is string => typeof x === 'string') : []);
-      setSettingsLoaded(true);
+    if (revision !== session.state.revision) throw Error('Le impostazioni sono cambiate. Riapri la modifica e riprova.');
+    return session.token;
+  }, [uid]);
+
+  const changeSettings = useCallback(async (changes: SettingsChange[], expectedRevision = settingsRevision) => {
+    const token = assertWritable(expectedRevision);
+    await writeSettings()({ action: 'edit', sessionUid: uid, expectedRevision, changes });
+    if (auth.currentUser?.uid !== uid || live.current?.token !== token) throw Error('La sessione è cambiata.');
+  }, [assertWritable, settingsRevision, uid]);
+
+  const reportSave = useCallback((changes: SettingsChange[]) => {
+    const session = live.current?.token;
+    setWriteError(undefined);
+    void changeSettings(changes).catch(error => {
+      if (live.current?.token === session) setWriteError(settingsError(error));
     });
-  // uid, not user object — avoids listener recreation on every token refresh.
-  }, [user?.uid]);
+  }, [changeSettings]);
 
-  // Each save function writes only its own field (merge: true) to avoid
-  // stale-closure overwrites and race conditions with onSnapshot.
-  const settingsRef = useCallback(
-    () => doc(db, 'users', user!.uid, 'meta', 'settings'),
-    [user],
-  );
-
-  const saveCategories = useCallback(async (c: CategoryDef[], options?: { persistFirst?: boolean }) => {
-    if(options?.persistFirst&&!settingsLoaded)throw Error('Attendi il caricamento delle impostazioni.');
-    if(Object.keys(investmentAutomation.positions).some(id=>!c.some(v=>v.id===id&&v.kind==='investment')))throw Error('Archivia la posizione collegata invece di eliminarla. Il suo valore resta nel patrimonio.');
-    c=c.map(({valuationInfo,...category})=>{const raw=categories.find(v=>v.id===category.id);if(!investmentAutomation.positions[category.id]||!raw)return category;const {currentValue:_value,lastValueUpdate:_date,...definition}=category;return {...definition,...(raw.currentValue===undefined?{}:{currentValue:raw.currentValue}),...(raw.lastValueUpdate===undefined?{}:{lastValueUpdate:raw.lastValueUpdate})};});
-    if (!options?.persistFirst) setCategories(c);
-    if (user) await setDoc(settingsRef(), categorySettingsPayload(c,macroCategories,!settingsLoaded||macroDefinitionsStored), MERGE);
-    if (options?.persistFirst) setCategories(c);
-  }, [user, settingsRef,macroDefinitionsStored,macroCategories,settingsLoaded,categories,investmentAutomation.positions]);
-
-  const saveMacroCategories = useCallback(async (macros: MacroCategoryDef[]) => {
-    if(!settingsLoaded)throw Error('Attendi il caricamento delle impostazioni.');
-    if(user)await setDoc(settingsRef(),{macroCategories:macros},MERGE);
-    setMacroCategories(macros);setMacroDefinitionsStored(true);
-  },[user,settingsRef,settingsLoaded]);
-
-  const saveAccounts = useCallback(async(a: AccountDef[],options?:{persistFirst?:boolean}) => {
-    if(options?.persistFirst&&!settingsLoaded)throw Error('Attendi il caricamento delle impostazioni.');
-    if(!options?.persistFirst)setAccounts(a);
-    if(user)await setDoc(settingsRef(), { accounts: a }, MERGE);
-    if(options?.persistFirst)setAccounts(a);
-  }, [user, settingsRef,settingsLoaded]);
-
-  const restoreCategory = useCallback(async (id: string) => {
-    if (!user) throw new Error('Accesso richiesto.');
-    await restoreArchivedCategory(user.uid, id);
-  }, [user]);
-
-  const saveApplePayCardMapping = useCallback((mapping: ApplePayCardMapping) => {
-    const next = [
-      ...applePayCardMappings.filter(m => m.cardKey !== mapping.cardKey),
-      mapping,
-    ].slice(-50);
-    setApplePayCardMappings(next);
-    if (user) setDoc(settingsRef(), { applePayCardMappings: next }, MERGE);
-  }, [applePayCardMappings, user, settingsRef]);
-
-  const removeApplePayCardMapping = useCallback((cardKey: string) => {
-    const next = applePayCardMappings.filter(m => m.cardKey !== cardKey);
-    setApplePayCardMappings(next);
-    if (user) setDoc(settingsRef(), { applePayCardMappings: next }, MERGE);
-  }, [applePayCardMappings, user, settingsRef]);
-
-  const saveTheme = useCallback((t: ThemePreference) => {
-    setThemePreference(t);
-    if (user) setDoc(settingsRef(), { theme: t }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveIncludeInvestments = useCallback((v: boolean) => {
-    setIncludeInvestments(v);
-    if (user) setDoc(settingsRef(), { includeInvestments: v }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveEnableInvestments = useCallback((v: boolean) => {
-    setEnableInvestments(v);
-    if (user) setDoc(settingsRef(), { enableInvestments: v }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveEnableBudget = useCallback((v: boolean) => {
-    setEnableBudget(v);
-    if (user) setDoc(settingsRef(), { enableBudget: v }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveInsightDepth = useCallback((v: InsightDepth) => {
-    setInsightDepth(v);
-    if (user) setDoc(settingsRef(), { insightDepth: v }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveAiEnabled = useCallback((v: boolean) => {
-    setAiEnabled(v);
-    if (user) setDoc(settingsRef(), { aiEnabled: v }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveAiCoachWidgetEnabled = useCallback((v: boolean) => {
-    setAiCoachWidgetEnabled(v);
-    if (user) setDoc(settingsRef(), { aiCoachWidgetEnabled: v }, MERGE);
-  }, [user, settingsRef]);
-
-  // Mai negativa (stessa clamp del modulo puro availableCash). Chi chiama
-  // dovrebbe già farlo di suo: qui è la rete di sicurezza prima della scrittura.
-  const saveHomeOrder = useCallback((order: string[]) => {
-    setHomeOrder(order);
-    if (user) setDoc(settingsRef(), { homeOrder: order }, MERGE);
-  }, [user, settingsRef]);
-
-  const saveCashReserve = useCallback((v: number) => {
-    const next = Math.max(0, Number.isFinite(v) ? v : 0);
-    setCashReserve(next);
-    if (user) setDoc(settingsRef(), { cashReserve: next }, MERGE);
-  }, [user, settingsRef]);
+  const restoreCategory = (id: string) => changeSettings([{ action: 'unarchive', field: 'categories', id }]);
+  const saveApplePayCardMapping = ({ cardKey, ...values }: ApplePayCardMapping, onlyIfMissing = false) => {
+    const existing = applePayCardMappings.some(m => m.cardKey === cardKey);
+    if (existing && onlyIfMissing) return;
+    reportSave([{ action: onlyIfMissing ? 'addIfMissing' : existing ? 'edit' : 'add', field: 'applePayCardMappings', id: cardKey, values }]);
+  };
+  const removeApplePayCardMapping = (id: string) => reportSave([{ action: 'remove', field: 'applePayCardMappings', id }]);
+  const setPreference = (field: string, value: unknown) => reportSave([{ action: 'set', field, value }]);
 
   // Non-archived subsets — what pickers, management lists, budget rows, the
   // investment allocation and the forecast/insight inputs should enumerate.
   // The full `categories`/`accounts` arrays stay the source of truth (editing +
   // getCat/getAcc, which must still resolve archived entries for history).
-  const effectiveCategories=useMemo(()=>categories.map(c=>{
-    const p=investmentAutomation.positions[c.id];if(!p)return c;
-    return {...c,fundType:p.state.components[0]?.instrument.assetClass??c.fundType,currentValue:Number(p.manualValue?.valueEUR??p.valuation.valueEUR),lastValueUpdate:p.manualValue?.date??p.valuation.asOf.slice(0,10),
-      valuationInfo:{costKnown:p.valuation.costEUR!==null,costEUR:p.valuation.costEUR,quantityEstimated:p.valuation.unitsEstimated,status:p.status,tfrValueEUR:p.valuation.tfrValueEUR,tfrStatus:p.valuation.tfrStatus,pendingEUR:p.state.pendingEUR,tfrPaidEUR:p.state.tfrPaidEUR}};
-  }),[categories,investmentAutomation.positions]);
+  const effectiveCategories = useMemo(() => applyInvestmentValues(categories, legacyValues.values).map(c => {
+    const p = investmentAutomation.positions[c.id];
+    if (!p) return c;
+    return { ...c, fundType: p.state.components[0]?.instrument.assetClass ?? c.fundType,
+      currentValue: Number(p.manualValue?.valueEUR ?? p.valuation.valueEUR), lastValueUpdate: p.manualValue?.date ?? p.valuation.asOf.slice(0, 10),
+      valuationInfo: { costKnown: p.valuation.costEUR !== null, costEUR: p.valuation.costEUR, quantityEstimated: p.valuation.unitsEstimated,
+        status: p.status, tfrValueEUR: p.valuation.tfrValueEUR, tfrStatus: p.valuation.tfrStatus, pendingEUR: p.state.pendingEUR, tfrPaidEUR: p.state.tfrPaidEUR } };
+  }), [categories, legacyValues.values, investmentAutomation.positions]);
   const visibleCategories = useMemo(() => effectiveCategories.filter(c => !c.archived), [effectiveCategories]);
   const visibleAccounts = useMemo(() => accounts.filter(a => !a.archived), [accounts]);
 
   const detailedInvestments = canUseDetailedInvestments(user);
 
-  const saveCurrentValue = useCallback(async (categoryId: string, value: number) => {
-    const linked=investmentAutomation.positions[categoryId];
-    if(linked){await investmentAutomation.call({action:"manualValue",categoryId,expectedRevision:linked.revision,valueEUR:String(value),date:new Date().toISOString().slice(0,10)});return;}
-    const next = categories.map(c => c.id === categoryId
-      ? { ...c, currentValue: value, lastValueUpdate: new Date().toISOString().slice(0, 10) }
-      : c);
-    if (user) await setDoc(settingsRef(), { categories: next }, MERGE);
-    setCategories(next);
-  }, [categories, user, settingsRef,investmentAutomation]);
+  const investmentValueRevision = (id: string): ValueEditRevision => ({
+    settingsRevision, linked: !!investmentAutomation.positions[id],
+    valueRevision: investmentAutomation.positions[id]?.revision ?? legacyValues.values.get(id)?.revision ?? 0,
+  });
+  const saveCurrentValue: SettingsValue['saveCurrentValue'] = async (categoryId, value, expected) => {
+    const token = assertWritable(expected.settingsRevision);
+    const date = new Date().toISOString().slice(0, 10);
+    if (!Number.isFinite(value) || value < 0 || value > 1e12) throw Error('Controvalore non valido.');
+    const linked = investmentAutomation.positions[categoryId];
+    if (!!linked !== expected.linked) throw Error('La posizione è cambiata. Riapri la modifica e riprova.');
+    if (linked) {
+      await investmentAutomation.call({ action: 'manualValue', categoryId, expectedRevision: expected.valueRevision, valueEUR: String(value), date });
+      return;
+    }
+    if (!uid || !legacyValues.ready) throw Error('Attendi la sincronizzazione del controvalore.');
+    await saveManualInvestmentValue(db, uid, categoryId, value, date, expected,
+      () => auth.currentUser?.uid === uid && live.current?.token === token);
+  };
 
   // System categories (realized gain/loss) resolve for display everywhere but
   // never appear in user lists and are never persisted.
@@ -329,7 +252,27 @@ export function SettingsProvider({ user, children }: { user: User | null; childr
   );
 
   return (
-    <SettingsContext.Provider value={{ macroCategories, saveMacroCategories, investmentAutomation, categories:effectiveCategories, accounts, applePayCardMappings, visibleCategories, visibleAccounts, theme, themePreference, includeInvestments, enableInvestments, enableBudget, insightDepth, aiEnabled, aiCoachWidgetEnabled, cashReserve, homeOrder, detailedInvestments, settingsLoaded, getCat, getAcc, saveCategories, restoreCategory, saveAccounts, saveApplePayCardMapping, removeApplePayCardMapping, saveTheme, saveIncludeInvestments, saveEnableInvestments, saveEnableBudget, saveInsightDepth, saveAiEnabled, saveAiCoachWidgetEnabled, saveCashReserve, saveHomeOrder, saveCurrentValue }}>
+    <SettingsContext.Provider value={{
+      macroCategories, investmentAutomation, categories: effectiveCategories, accounts, applePayCardMappings,
+      visibleCategories, visibleAccounts, theme, themePreference,
+      reminders: data.reminders as Record<string, boolean> | undefined,
+      saveReminder: (field, value) => reportSave([{ action: 'reminder', field, value }]), includeInvestments, enableInvestments, enableBudget,
+      insightDepth, aiEnabled, aiCoachWidgetEnabled, cashReserve, homeOrder, detailedInvestments, settingsLoaded: !!state.data,
+      legacySettings: !!state.data && data.settingsCreatedAt === undefined,
+      investmentValuesReady: legacyValues.ready && state.status === 'ready',
+      settingsStatus: state.status, settingsRevision, settingsMessage: state.error ?? writeError,
+      retrySettings: () => setAttempt(n => n + 1), dismissSettingsMessage: () => setWriteError(undefined), changeSettings,
+      getCat, getAcc, restoreCategory, saveApplePayCardMapping, removeApplePayCardMapping, investmentValueRevision, saveCurrentValue,
+      saveTheme: v => setPreference('theme', v),
+      saveIncludeInvestments: v => setPreference('includeInvestments', v),
+      saveEnableInvestments: v => setPreference('enableInvestments', v),
+      saveEnableBudget: v => setPreference('enableBudget', v),
+      saveInsightDepth: v => setPreference('insightDepth', v),
+      saveAiEnabled: v => setPreference('aiEnabled', v),
+      saveAiCoachWidgetEnabled: v => setPreference('aiCoachWidgetEnabled', v),
+      saveCashReserve: v => setPreference('cashReserve', v),
+      saveHomeOrder: v => setPreference('homeOrder', v),
+    }}>
       {children}
     </SettingsContext.Provider>
   );

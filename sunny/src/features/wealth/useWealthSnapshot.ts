@@ -15,7 +15,7 @@
  *    (`synced`), mai sulla cache locale: fotografare dati stantii sarebbe
  *    peggio che non fotografare;
  *  - al massimo una scrittura ogni 7 giorni per dispositivo (`shouldWriteSnapshot`);
- *  - idempotente per giorno — stesso giorno, stesso documento riscritto;
+ *  - creazione atomica per giorno, preservando una fotografia già salvata;
  *  - fire-and-forget: un errore non arriva mai all'interfaccia, e in quel caso
  *    la data NON viene marcata, così il tentativo si ripete alla prossima
  *    apertura invece di saltare la settimana.
@@ -24,7 +24,7 @@ import { useEffect, useRef } from 'react';
 import type { User } from 'firebase/auth';
 import { Transaction, AccountDef, CategoryDef } from '../../types';
 import { buildWealthSnapshot, romeDayKey } from './wealthSnapshotCore';
-import { saveWealthSnapshot } from './wealthSnapshots';
+import { captureWealthSnapshotIfMissing } from './wealthSnapshots';
 import { shouldWriteSnapshot } from './snapshotSchedule';
 
 const lastKeyStorage = (uid: string) => `sunny:wealthSnapshot:${uid}`;
@@ -70,7 +70,7 @@ export function useWealthSnapshot({
 
     done.current = true;
     const snapshot = buildWealthSnapshot(transactions, accounts, categories, todayKey);
-    saveWealthSnapshot(user.uid, snapshot)
+    captureWealthSnapshotIfMissing(user.uid, snapshot)
       .then(() => writeLastKey(user.uid, todayKey))
       .catch(e => console.error('wealth snapshot non scritto', (e as { code?: string })?.code ?? e));
   }, [user, synced, settingsLoaded, transactions, accounts, categories]);

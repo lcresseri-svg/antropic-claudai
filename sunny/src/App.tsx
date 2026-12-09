@@ -2,7 +2,6 @@ import {SettingsHeaderProvider} from './shared/providers/SettingsHeaderProvider'
 import {EmojiCatalogProvider} from './shared/providers/EmojiCatalogProvider';
 import { useState, useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { doc, setDoc } from 'firebase/firestore';
 import { useAuth } from './shared/hooks/useAuth';
 import { useTransactions } from './shared/hooks/useTransactions';
 import { SettingsProvider, useSettings } from './shared/providers/settings';
@@ -10,7 +9,6 @@ import { useBudget } from './shared/hooks/useBudget';
 import { greeting, monthContext } from './utils';
 import { catchUpRecurring } from './shared/recurrence';
 import { reconcilePendingInvestments, romeTodayISO } from './features/investments/investmentValueSync';
-import { db } from './lib/firebase';
 import { useOnboarding } from './features/onboarding/useOnboarding';
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen';
 import { ONBOARDING_VERSION } from './features/onboarding/onboardingTypes';
@@ -67,7 +65,7 @@ function Loader({ phase }: { phase: string }) {
 
 /** Bootstrap only: splash, auth gate, providers. Everything else lives in Main. */
 export default function App() {
-  const { user, loading: authLoading, error: authError, signIn, logOut, deleteAccount } = useAuth();
+  const { user, loading: authLoading, session: authSession, error: authError, signIn, logOut, deleteAccount } = useAuth();
   const [splashReady, setSplashReady] = useState(false);
 
   // Auth state resolved (logged in or not) → let the splash fade out.
@@ -84,8 +82,8 @@ export default function App() {
       ) : !user ? (
         <LoginScreen onSignIn={signIn} error={authError} />
       ) : (
-        <SettingsProvider key={user.uid} user={user}>
-          <EmojiCatalogProvider uid={user.uid}><SettingsHeaderProvider><OnboardingGate user={user} onLogOut={logOut} onDeleteAccount={deleteAccount} /></SettingsHeaderProvider></EmojiCatalogProvider>
+        <SettingsProvider key={authSession} user={user}>
+          <EmojiCatalogProvider uid={user.uid}><SettingsHeaderProvider><SettingsGate user={user} onLogOut={logOut} onDeleteAccount={deleteAccount} /></SettingsHeaderProvider></EmojiCatalogProvider>
         </SettingsProvider>
       )}
       </UiVersionProvider>
@@ -93,36 +91,37 @@ export default function App() {
   );
 }
 
-/** Decides whether to show the guided onboarding or go straight to Main.
- *  Existing users (detected synchronously via localStorage OR via transaction
- *  check in useOnboarding) bypass onboarding completely with zero flash. */
-function OnboardingGate({ user, onLogOut, onDeleteAccount }: {
+type SessionProps = {
   user: import('firebase/auth').User;
   onLogOut: () => void;
   onDeleteAccount: () => Promise<void>;
-}) {
-  // --- Synchronous bypass: any localStorage key set by prior app usage ---
-  const hasLocalData = useMemo(
-    () => Object.keys(localStorage).some(k => k.startsWith('sunny:') && k.includes(user.uid)),
-    [user.uid],
-  );
+};
 
-  const { onboarding, loading, updateOnboarding, completeOnboarding, skipOnboarding } = useOnboarding(user.uid);
-
-  // Fire-and-forget: write completed doc for existing users detected via localStorage
-  useEffect(() => {
-    if (!hasLocalData) return;
-    setDoc(
-      doc(db, 'users', user.uid, 'meta', 'onboarding'),
-      { completed: true, version: ONBOARDING_VERSION, currentStep: 0, goals: [], dataMode: null },
-      { merge: true },
-    );
-  }, [hasLocalData, user.uid]);
-
-  // Existing user with local data → Main immediately (zero latency)
-  if (hasLocalData) {
-    return <Main user={user} onLogOut={onLogOut} onDeleteAccount={onDeleteAccount} />;
+function SettingsGate(props: SessionProps) {
+  const { settingsStatus, settingsLoaded, settingsMessage, retrySettings, dismissSettingsMessage } = useSettings();
+  const unavailable = settingsStatus === 'offline' || settingsStatus === 'error';
+  if (!settingsLoaded) {
+    if (!unavailable) return <Loader phase="Caricamento impostazioni" />;
+    return <main className="fixed inset-0 bg-bg flex flex-col items-center justify-center gap-4 p-6 text-center">
+      <p role="status">{settingsMessage ?? 'Connettiti per caricare le impostazioni del tuo account.'}</p>
+      <button type="button" className="cta-gold-fill px-5 py-3 rounded-xl" onClick={retrySettings}>Riprova</button>
+      <button type="button" className="text-secondary" onClick={props.onLogOut}>Esci</button>
+    </main>;
   }
+  return <>
+    <OnboardingGate {...props} />
+    {(unavailable || settingsMessage) && <div role="status" className="fixed bottom-24 left-4 right-4 z-[70] mx-auto max-w-md rounded-xl bg-card text-primary shadow-elev-1 p-4 flex items-center justify-between gap-3">
+      <span>{settingsMessage ?? 'Impostazioni in sola lettura finché la connessione non torna.'}</span>
+      <button type="button" className="font-semibold shrink-0" onClick={unavailable ? retrySettings : dismissSettingsMessage}>
+        {unavailable ? 'Riprova' : 'Chiudi'}
+      </button>
+    </div>}
+  </>;
+}
+
+function OnboardingGate({ user, onLogOut, onDeleteAccount }: SessionProps) {
+  const { legacySettings } = useSettings();
+  const { onboarding, loading, updateOnboarding, completeOnboarding, skipOnboarding } = useOnboarding(user.uid, legacySettings);
 
   if (loading) return <Loader phase="Caricamento" />;
 
@@ -161,7 +160,7 @@ function Main({ user, onLogOut, onDeleteAccount }: {
   const uiVersion = useUiVersion();
   const {
     accounts, categories, includeInvestments, enableInvestments, enableBudget,
-    settingsLoaded, aiEnabled, applePayCardMappings, saveApplePayCardMapping,
+    settingsLoaded, investmentValuesReady, aiEnabled, applePayCardMappings, saveApplePayCardMapping,
   } = useSettings();
   const tx = useTransactions(user, accounts, includeInvestments, categories, enableInvestments);
   const budget = useBudget(user);
@@ -202,7 +201,7 @@ function Main({ user, onLogOut, onDeleteAccount }: {
         cardKey: reviewingApplePay.cardKey,
         cardLabel: reviewingApplePay.cardLabel,
         accountId: sourceAccount,
-      });
+      }, true);
     }
     logEvent(user.uid, 'tx_add');
   };
@@ -211,7 +210,7 @@ function Main({ user, onLogOut, onDeleteAccount }: {
   // non hanno (il controvalore esiste solo come "valore di adesso").
   useWealthSnapshot({
     user, transactions: tx.transactions, accounts, categories,
-    synced: tx.synced, settingsLoaded,
+    synced: tx.synced, settingsLoaded: settingsLoaded && investmentValuesReady,
   });
 
   const [importOpen, setImportOpen] = useState(false);

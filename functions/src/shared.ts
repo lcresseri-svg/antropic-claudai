@@ -165,13 +165,14 @@ export async function sendToUser(
   if (!snap.exists) return;
   const data = snap.data() ?? {};
 
-  if (requireReminder) {
-    const reminders = (data.reminders ?? {}) as Record<string, boolean>;
-    if (reminders[requireReminder] === false) return; // default ON when unset
-  }
-
   const tokens = Object.keys((data.tokens ?? {}) as Record<string, boolean>);
   if (tokens.length === 0) return;
+
+  if (requireReminder) {
+    const settings = await db.doc('users/' + userId + '/meta/settings').get();
+    const reminders = { ...data.reminders, ...settings.data()?.reminders } as Record<string, boolean>;
+    if (reminders[requireReminder] === false) return;
+  }
 
   // Send the notification via webpush.notification so the FCM service worker
   // auto-displays it in the background — the reliable path on iOS PWAs, where
