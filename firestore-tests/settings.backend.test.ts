@@ -40,7 +40,10 @@ beforeAll(async () => {
   if (!/^(localhost|127\.0\.0\.1):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? '')) {
     throw Error('Settings tests require the local Firestore emulator.');
   }
-  process.env.GCLOUD_PROJECT = projectId;
+  // The CLI's FIREBASE_CONFIG takes precedence over GCLOUD_PROJECT in the
+  // Admin SDK. Keep it on the same isolated project as the browser SDK.
+  vi.stubEnv('FIREBASE_CONFIG', JSON.stringify({ projectId }));
+  vi.stubEnv('GCLOUD_PROJECT', projectId);
   ({ db } = await import('../functions/src/shared'));
   ({ handleSettingsRequest: handle } = await import('../functions/src/settings'));
   env = await initializeTestEnvironment({
@@ -52,7 +55,13 @@ afterEach(() => {
   while (cleanups.length) cleanups.pop()!();
   vi.unstubAllGlobals();
 });
-afterAll(() => env?.cleanup());
+afterAll(async () => {
+  try {
+    await env?.cleanup();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 function listen(user: string, options: {
   db?: ReturnType<ReturnType<RulesTestEnvironment['authenticatedContext']>['firestore']>;

@@ -401,11 +401,22 @@ describe('wealthSnapshots', () => {
     dateKey: '2026-07-10', version: 1, totalNetWorth: 1000, cash: 400,
     investments: 600, source: 'live', ...over,
   });
-  it('owner create + idempotent update ok; delete denied', async () => {
+  it('blocks older clients from overwriting a snapshot on login, but allows explicit regeneration', async () => {
     const db = dbOf(A);
-    const ref = doc(db, `users/${A}/wealthSnapshots/2026-07-10`);
+    const ref = doc(db, 'users', A, 'wealthSnapshots', '2026-07-10');
+    const marker = doc(db, 'users', A, 'meta', 'wealthSnapshotEdit');
+    const updated = snap({ cash: 410, totalNetWorth: 1010 });
     await assertSucceeds(setDoc(ref, snap()));
-    await assertSucceeds(setDoc(ref, snap({ cash: 410, totalNetWorth: 1010 })));
+    await assertFails(setDoc(ref, updated));
+    await assertFails(setDoc(marker, { at: Timestamp.fromMillis(0) }));
+    expect((await getDoc(ref)).data()).toEqual(snap());
+
+    const regenerate = writeBatch(db);
+    regenerate.set(marker, { at: serverTimestamp() });
+    regenerate.set(ref, updated);
+    await assertSucceeds(regenerate.commit());
+    expect((await getDoc(ref)).data()).toEqual(updated);
+    await assertFails(setDoc(ref, snap()));
     await assertFails(deleteDoc(ref));
   });
   it('rejects id/dateKey mismatch, bad source, non-numeric values', async () => {

@@ -316,7 +316,7 @@ service cloud.firestore {
       // backward compatibility; shrink over time as docs get specific rules.
       match /meta/{doc} {
         allow read, write: if owner(userId)
-          && !(doc in ['settings', 'budget', 'push', 'onboarding', 'activity', 'aiCoach', 'investmentAutomation', 'investmentValueCommit']);
+          && !(doc in ['settings', 'budget', 'push', 'onboarding', 'activity', 'aiCoach', 'investmentAutomation', 'investmentValueCommit', 'wealthSnapshotEdit']);
       }
 
       // Monthly budget snapshots (doc id = YYYY-MM). Owner-only; light non-breaking
@@ -355,21 +355,30 @@ service cloud.firestore {
           && request.resource.data.predicted is number;
       }
 
-      // Daily wealth snapshots (doc id = YYYY-MM-DD, Europe/Rome). Owner-only.
-      // Create AND update are allowed with the same validation — regeneration
-      // is idempotent (same day → same doc, overwritten in place). Deletes are
-      // denied to clients: snapshots are an audit trail.
+      match /meta/wealthSnapshotEdit {
+        allow create, update: if owner(userId)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+      }
+
+      // Login may create a daily snapshot. Only the explicit regeneration
+      // or backfill batch may replace an existing one.
       match /wealthSnapshots/{day} {
         allow read: if owner(userId);
-        allow create, update: if owner(userId)
-          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-          && request.resource.data.dateKey == day
-          && request.resource.data.version is int
-          && request.resource.data.version >= 1
-          && request.resource.data.totalNetWorth is number
-          && request.resource.data.cash is number
-          && request.resource.data.investments is number
-          && request.resource.data.source in ['live', 'backfill_real', 'backfill_estimated'];
+        allow create: if owner(userId) && validWealthSnapshot();
+        allow update: if owner(userId) && validWealthSnapshot()
+          && getAfter(/databases/$(database)/documents/users/$(userId)/meta/wealthSnapshotEdit).data.at == request.time;
+
+        function validWealthSnapshot() {
+          let data = request.resource.data;
+          return day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && data.dateKey == day
+            && data.version is int && data.version >= 1
+            && data.totalNetWorth is number
+            && data.cash is number
+            && data.investments is number
+            && data.source in ['live', 'backfill_real', 'backfill_estimated'];
+        }
       }
 
       // Monthly plans V2 (doc id = YYYY-MM). Owner-only; same shape discipline
